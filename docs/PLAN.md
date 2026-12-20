@@ -1,0 +1,73 @@
+# PandaView MVP — Plan
+
+> Living document. The final version of this file is the one-page plan sent with the submission.
+
+## Goal
+One reliable, end-to-end inspection journey: a property manager films or photographs a property,
+the system allocates evidence to rooms and drafts findings, a human reviews everything, and the
+result becomes a shareable, signable report and trade-quote requests.
+
+## Stack and why
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | React + TypeScript (Vite), Tailwind CSS | Typed, fast to build, mobile-first styling |
+| Backend | FastAPI (Python 3.12), SQLAlchemy 2, Alembic, Pydantic | Light enough for free hosting; Python-first AI/video tooling; validation built in |
+| Database | PostgreSQL (Supabase free tier) | Relational data model with real constraints |
+| File storage | Supabase Storage, private bucket, signed URLs | Media never public; browser uploads directly via short-lived signed URL |
+| Auth | Own JWT auth in FastAPI, bcrypt password hashes | All permissions enforced in one place, in the backend |
+| AI | `AnalysisProvider` interface: Mock (default) → Gemini Flash (free) → Groq (fallback) | Swap the model without touching the rest of the app |
+| Video | ffmpeg (via `imageio-ffmpeg`) extracts a frame every ~2–3 s, keeping timestamps | Frames become evidence with video timestamps |
+| Jobs | `analysis_jobs` table + background worker: queued → processing → ready / failed | Visible processing state, retryable failures |
+| Hosting | Frontend: Vercel · Backend: Render · DB/Storage: Supabase | All free tiers |
+| Tests / CI | pytest, Vitest, GitHub Actions | Tests on every push |
+
+## Roles and permissions (manager-centric)
+| Role | Can |
+|---|---|
+| Property manager | Create properties/rooms, run inspections, upload media, correct allocations, edit findings, generate and share/revoke reports, raise quote requests, compare and accept quotes |
+| Landlord / viewer | Read properties they are linked to, their inspections and reports; acknowledge/sign reports |
+| Tradesperson | See only quote requests sent to them; submit/update their own quote |
+
+Every API route checks role **and** ownership (e.g. manager must own the property) in the backend.
+
+## User journey
+1. Sign in (demo login per role).
+2. Manager creates a property (with rooms) and starts an inspection: check-in, check-out, mid-term or general.
+3. Upload a walkthrough video and/or room photos from phone or computer.
+4. Processing job runs: frames extracted, each photo/frame allocated to a room with a confidence score. User can reassign.
+5. Analysis drafts room-by-room findings: room, item/area, condition, severity, recommended action, evidence (photo or video timestamp).
+6. User reviews: edit, add manual, delete. Nothing is shared automatically.
+7. Generate report → print/PDF and a secure read-only share link. Recipient acknowledges/signs; owner can revoke.
+8. Turn a finding into a quote request → ≥2 tradespeople quote → manager compares, contacts, accepts one → finding status updates.
+
+## Data model (draft)
+```
+users            id, email, password_hash, name, role(manager|landlord|trade), phone, trade_type
+properties       id, manager_id→users, landlord_id→users?, name, address
+rooms            id, property_id, name, kind(kitchen|bathroom|bedroom|...), sort_order
+inspections      id, property_id, type(check_in|check_out|mid_term|general), status, created_by, created_at
+media            id, inspection_id, kind(photo|video|frame), storage_path, parent_video_id?, timestamp_s?, upload_status
+allocations      id, media_id, room_id, confidence, source(ai|human), updated_by, updated_at
+analysis_jobs    id, inspection_id, status(queued|processing|ready|failed), provider, error, attempts, timestamps
+findings         id, inspection_id, room_id, item, condition, severity(low|medium|high|urgent),
+                 recommended_action, source(ai|manual), status(open|quote_requested|quote_accepted|resolved),
+                 evidence_media_id?, evidence_timestamp_s?, edited_by
+reports          id, inspection_id, version, snapshot_json, created_at
+share_links      id, report_id, token_hash, expires_at, revoked_at
+acknowledgements id, share_link_id, signer_name, signature_data, signed_at
+quote_requests   id, finding_id, created_by, status(open|awarded|closed), notes
+quote_invites    quote_request_id, trade_id
+quotes           id, quote_request_id, trade_id, amount, eta_days, message, status(submitted|accepted|rejected)
+```
+
+## Media processing and room allocation
+_To be detailed as built._ Outline: photos and extracted frames → `AnalysisProvider.allocate()` returns
+`{room_id, confidence}` per item → stored as `allocations(source=ai)`. User corrections overwrite with
+`source=human`, which the analysis step respects.
+
+## Mock analysis
+_To be detailed as built._ Outline: deterministic (seeded by media hash) so results are repeatable,
+returns the same schema a real model must return, validated by Pydantic before saving.
+
+## Left out (so far)
+Marketing site, payments, native app, production-grade AI, complex team permissions, third-party integrations.
