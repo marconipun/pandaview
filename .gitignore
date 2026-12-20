@@ -22,7 +22,9 @@ dist/
 *.log
 npm-debug.log*
 
-# --- Local media / temp ---
+# --- Local database / media / temp ---
+*.db
+*.sqlite3
 backend/tmp/
 *.mp4
 *.mov

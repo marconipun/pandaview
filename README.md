@@ -18,10 +18,49 @@ See [docs/PLAN.md](docs/PLAN.md) for the stack, data model and journey, and
 [docs/DECISIONS.md](docs/DECISIONS.md) for why each choice was made.
 
 ## Running locally
-_Coming in milestone M1._
+Needs Python 3.12 and Node 20+. Local development uses a SQLite file, so no database setup is needed.
+
+**Backend** (http://localhost:8000, API docs at `/docs`):
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/activate            # Windows (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+cp .env.example .env              # then set JWT_SECRET
+alembic upgrade head              # create tables
+python -m app.seed                # create demo users
+uvicorn app.main:app --reload
+```
+
+**Frontend** (http://localhost:5173):
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+**Tests:** `cd backend && pytest` · **Frontend build check:** `cd frontend && npm run build`
+
+## Frontend structure
+UI is built from components (see D-008):
+```
+src/components/ui/         shadcn/ui building blocks (Button, Card, Input…), our own editable files
+src/components/<feature>/  feature components built from the blocks (auth/, layout/, dashboard/)
+src/pages/                 thin pages that combine components
+src/lib/                   API client, auth context, shared types
+```
+Add a new building block with `npx shadcn@latest add <name>` (for example `dialog`).
 
 ## Demo logins
-_Coming with the deployed demo._
+All demo accounts use the password `demo1234`. The login page has one-click buttons for them.
+
+| Role | Email |
+|---|---|
+| Property manager | manager@pandaview.demo |
+| Landlord | landlord@pandaview.demo |
+| Tradesperson (plumbing) | plumber@pandaview.demo |
+| Tradesperson (electrical) | electrician@pandaview.demo |
 
 ## AI / mock approach
 _To be written._
