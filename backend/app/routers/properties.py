@@ -6,6 +6,7 @@ from app.access import get_property, get_room, visible_properties
 from app.db import get_db
 from app.deps import require_roles
 from app.models import InspectionStatus, Property, Role, Room, RoomKind, User
+from app.photos import cover_of, delete_files, photo_out
 from app.schemas.property import (
     PersonOut,
     PropertyDetail,
@@ -52,6 +53,8 @@ def _detail(db: Session, prop: Property) -> PropertyDetail:
         manager=PersonOut.model_validate(manager_user),
         landlord=PersonOut.model_validate(landlord) if landlord else None,
         rooms=[RoomOut.model_validate(r) for r in prop.rooms],
+        photos=[photo_out(p) for p in prop.photos],
+        cover=photo_out(c) if (c := cover_of(prop)) else None,
         inspections=prop.inspections,
     )
 
@@ -59,7 +62,9 @@ def _detail(db: Session, prop: Property) -> PropertyDetail:
 # ---------- Properties ----------
 @router.get("/properties", response_model=list[PropertyListItem])
 def list_properties(user: User = Depends(reader), db: Session = Depends(get_db)) -> list[PropertyListItem]:
-    q = visible_properties(user).options(selectinload(Property.rooms), selectinload(Property.inspections))
+    q = visible_properties(user).options(
+        selectinload(Property.rooms), selectinload(Property.inspections), selectinload(Property.photos)
+    )
     props = db.scalars(q.order_by(Property.created_at.desc(), Property.id.desc())).all()
     landlord_ids = {p.landlord_id for p in props if p.landlord_id}
     landlords = {u.id: u for u in db.scalars(select(User).where(User.id.in_(landlord_ids)))} if landlord_ids else {}
@@ -69,6 +74,8 @@ def list_properties(user: User = Depends(reader), db: Session = Depends(get_db))
             name=p.name,
             address=p.address,
             room_count=len(p.rooms),
+            photo_count=len(p.photos),
+            cover=photo_out(c) if (c := cover_of(p)) else None,
             landlord=PersonOut.model_validate(landlords[p.landlord_id]) if p.landlord_id else None,
             latest_inspection=p.inspections[0] if p.inspections else None,
             open_inspections=sum(1 for i in p.inspections if i.status in OPEN_STATUSES),
@@ -115,8 +122,11 @@ def update_property(
 
 @router.delete("/properties/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_property(property_id: int, user: User = Depends(manager), db: Session = Depends(get_db)) -> Response:
-    db.delete(get_property(db, user, property_id, write=True))
+    prop = get_property(db, user, property_id, write=True)
+    photos = list(prop.photos)
+    db.delete(prop)
     db.commit()
+    delete_files(photos)  # remove stored files only once the rows are gone
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

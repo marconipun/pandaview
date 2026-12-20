@@ -39,6 +39,14 @@ DEMO_PROPERTIES = [
             ("Bedroom 2", "bedroom"),
         ],
         "inspections": [("check_in", "completed")],
+        # (file in app/demo_assets, room name or None for the whole property); the first is the cover.
+        "photos": [
+            ("flat-exterior.jpg", None),
+            ("flat-living-room.jpg", "Living room"),
+            ("flat-kitchen.jpg", "Kitchen"),
+            ("flat-bedroom-1.jpg", "Bedroom 1"),
+            ("flat-bedroom-2.jpg", "Bedroom 2"),
+        ],
     },
     {
         "name": "27 Oak Lane",
@@ -54,5 +62,12 @@ DEMO_PROPERTIES = [
             ("Garden", "exterior"),
         ],
         "inspections": [],
+        "photos": [
+            ("house-exterior.jpg", None),
+            ("house-garden.jpg", "Garden"),
+            ("house-kitchen.jpg", "Kitchen"),
+            ("house-living-room.jpg", "Living room"),
+            ("house-bedroom.jpg", "Main bedroom"),
+        ],
     },
 ]

@@ -13,6 +13,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { PendingPhotos } from '@/components/photos/PendingPhotos'
+import { PhotoDropzone } from '@/components/photos/PhotoDropzone'
 import { errorMessage } from '@/lib/errors'
 
 import { LandlordSelect } from './LandlordSelect'
@@ -31,7 +34,9 @@ interface PropertyFormDialogProps {
   initial?: PropertyFormValues
   /** Extra note under the form, e.g. about starter rooms. */
   footnote?: string
-  onSubmit: (values: PropertyFormValues) => Promise<unknown>
+  /** Show a photo picker; chosen files are passed to onSubmit. */
+  withPhotos?: boolean
+  onSubmit: (values: PropertyFormValues, photos: File[]) => Promise<unknown>
 }
 
 const EMPTY: PropertyFormValues = { name: '', address: '', landlord_id: null }
@@ -44,10 +49,12 @@ export function PropertyFormDialog({
   submitLabel,
   initial = EMPTY,
   footnote,
+  withPhotos = false,
   onSubmit,
 }: PropertyFormDialogProps) {
   const [open, setOpen] = useState(false)
   const [values, setValues] = useState(initial)
+  const [photos, setPhotos] = useState<File[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -55,6 +62,7 @@ export function PropertyFormDialog({
     setOpen(next)
     if (next) {
       setValues(initial)
+      setPhotos([])
       setError(null)
     }
   }
@@ -64,7 +72,7 @@ export function PropertyFormDialog({
     setBusy(true)
     setError(null)
     try {
-      await onSubmit({ ...values, name: values.name.trim(), address: values.address.trim() })
+      await onSubmit({ ...values, name: values.name.trim(), address: values.address.trim() }, photos)
       setOpen(false)
     } catch (err) {
       setError(errorMessage(err))
@@ -76,7 +84,7 @@ export function PropertyFormDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle className="font-heading text-xl">{title}</DialogTitle>
@@ -114,6 +122,18 @@ export function PropertyFormDialog({
               onChange={(landlord_id) => setValues({ ...values, landlord_id })}
             />
           </FormField>
+          {withPhotos && (
+            <div className="flex flex-col gap-2">
+              <Label>Photos (optional)</Label>
+              <PendingPhotos files={photos} onRemove={(i) => setPhotos(photos.filter((_, j) => j !== i))} />
+              <PhotoDropzone
+                compact
+                label={photos.length ? 'Add more photos' : 'Add photos of the property'}
+                onFiles={(files) => setPhotos([...photos, ...files])}
+              />
+              <p className="text-xs text-muted-foreground">The first photo becomes the cover. Add room photos on the next page.</p>
+            </div>
+          )}
           {footnote && <p className="rounded-lg bg-brand-soft px-3 py-2 text-xs text-accent-foreground">{footnote}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

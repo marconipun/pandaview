@@ -16,6 +16,19 @@ class PersonOut(ORMModel):
     email: str
 
 
+# ---------- Photos ----------
+class PhotoOut(BaseModel):
+    id: int
+    room_id: int | None
+    width: int
+    height: int
+    is_cover: bool
+    created_at: datetime
+    # Short-lived signed links; fetch fresh ones by reloading the property.
+    url: str
+    thumb_url: str
+
+
 # ---------- Rooms ----------
 class RoomIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
@@ -86,6 +99,8 @@ class PropertySummary(ORMModel):
 
 class PropertyListItem(PropertySummary):
     room_count: int
+    photo_count: int
+    cover: PhotoOut | None
     landlord: PersonOut | None
     latest_inspection: InspectionOut | None
     open_inspections: int
@@ -95,6 +110,8 @@ class PropertyDetail(PropertySummary):
     manager: PersonOut
     landlord: PersonOut | None
     rooms: list[RoomOut]
+    photos: list[PhotoOut]
+    cover: PhotoOut | None
     inspections: list[InspectionOut]
     created_at: datetime
 

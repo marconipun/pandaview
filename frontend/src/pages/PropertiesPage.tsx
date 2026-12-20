@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Building2, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,13 +12,15 @@ import { PropertyFormDialog } from '@/components/properties/PropertyFormDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
-import { useCreateProperty, useProperties } from '@/lib/queries'
+import { errorMessage } from '@/lib/errors'
+import { uploadPhotos, useCreateProperty, useProperties } from '@/lib/queries'
 
 export function PropertiesPage() {
   const { user } = useAuth()
   const isManager = user?.role === 'manager'
   const { data: properties, isPending, error, refetch } = useProperties()
   const create = useCreateProperty()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
 
   const addButton = isManager && (
@@ -26,14 +29,24 @@ export function PropertiesPage() {
       description="You can edit rooms after saving."
       submitLabel="Add property"
       footnote="We'll add starter rooms (hallway, living room, kitchen, bathroom, bedroom). Rename or remove them any time."
+      withPhotos
       trigger={
         <Button size="lg">
           <Plus />
           Add property
         </Button>
       }
-      onSubmit={async (values) => {
+      onSubmit={async (values, photos) => {
         const created = await create.mutateAsync(values)
+        if (photos.length) {
+          try {
+            await uploadPhotos(created.id, photos)
+          } catch (err) {
+            // The property exists; photos can be added again from its page.
+            toast.error(`Property saved, but photos failed: ${errorMessage(err)}`)
+          }
+          queryClient.invalidateQueries({ queryKey: ['properties'] })
+        }
         toast.success(`${created.name} added`)
         navigate(`/properties/${created.id}`)
       }}

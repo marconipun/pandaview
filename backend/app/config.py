@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 120
 
+    # Media storage: "local" keeps files in media_dir (development); "supabase" is added for deployment (M9).
+    storage_backend: str = "local"
+    media_dir: str = "media"
+    # Public base URL of this API, used to build signed media links.
+    api_base_url: str = "http://localhost:8000"
+    media_url_ttl_seconds: int = 3600
+    max_upload_mb: int = 15
+
 
 @lru_cache
 def get_settings() -> Settings:

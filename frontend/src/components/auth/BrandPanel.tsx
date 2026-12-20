@@ -2,6 +2,8 @@ import { Camera, ClipboardCheck, FileSignature } from 'lucide-react'
 
 import { Logo } from '@/components/brand/Logo'
 
+const YEAR = new Date().getFullYear()
+
 const STEPS = [
   { icon: Camera, title: 'Film or photograph', text: 'Walk the property once. Upload from your phone.' },
   { icon: ClipboardCheck, title: 'Review AI findings', text: 'Evidence is sorted by room. You approve every finding.' },
@@ -37,7 +39,7 @@ export function BrandPanel() {
         </ul>
       </div>
 
-      <p className="relative text-xs text-white/40">© {new Date().getFullYear()} PandaView</p>
+      <p className="relative text-xs text-white/40">© {YEAR} PandaView</p>
     </aside>
   )
 }

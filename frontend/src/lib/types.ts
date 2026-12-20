@@ -56,6 +56,18 @@ export interface Room {
   sort_order: number
 }
 
+export interface Photo {
+  id: number
+  room_id: number | null
+  width: number
+  height: number
+  is_cover: boolean
+  created_at: string
+  /** Short-lived signed links. */
+  url: string
+  thumb_url: string
+}
+
 export interface Inspection {
   id: number
   property_id: number
@@ -73,6 +85,8 @@ export interface PropertySummary {
 
 export interface PropertyListItem extends PropertySummary {
   room_count: number
+  photo_count: number
+  cover: Photo | null
   landlord: Person | null
   latest_inspection: Inspection | null
   open_inspections: number
@@ -82,6 +96,8 @@ export interface PropertyDetail extends PropertySummary {
   manager: Person
   landlord: Person | null
   rooms: Room[]
+  photos: Photo[]
+  cover: Photo | null
   inspections: Inspection[]
   created_at: string
 }

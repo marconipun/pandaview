@@ -84,3 +84,15 @@ or when their role has no access to that area at all (tradespeople and propertie
 **Alternatives:** `useEffect` + `fetch` in each page; Redux.
 **Why:** Loading and error states, caching, and refreshing lists after a change come for free and work the same on every page.
 Signing out clears the cache, so the next user never sees the previous user's data.
+
+## D-012 — Photo storage, signed links and image clean-up
+**Date:** 2026-12-20
+**Decision:** All media goes through one `Storage` interface (`backend/app/storage.py`). Locally, files are saved in
+`backend/media/` (git-ignored) and served by `/media/...` only with a valid HMAC signature that expires after an hour.
+The deployed app will use a private Supabase bucket and its own signed URLs behind the same interface (M9).
+Every uploaded photo is decoded and re-encoded as JPEG (max 2000 px, plus a 480 px thumbnail).
+**Why:** Media is never publicly listable, and links that leak stop working. Re-encoding rejects files that only pretend to be
+images, fixes phone rotation, and strips EXIF metadata such as GPS location from tenants' homes. Thumbnails keep pages fast on
+phones. Inspection uploads in M3 reuse the same storage.
+**Notes:** Photos belong to a property and optionally to a room; deleting a room keeps its photos on the property.
+HEIC (iPhone) photos are accepted and converted.

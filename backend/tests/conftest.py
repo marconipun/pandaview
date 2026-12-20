@@ -20,6 +20,20 @@ from app.security import hash_password
 from app.seed import seed_demo_users
 
 
+@pytest.fixture(autouse=True)
+def media_dir(tmp_path, monkeypatch):
+    """Every test stores uploads in its own temporary folder."""
+    from app.config import get_settings
+    from app.storage import get_storage
+
+    monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
+    get_settings.cache_clear()
+    get_storage.cache_clear()
+    yield tmp_path / "media"
+    get_settings.cache_clear()
+    get_storage.cache_clear()
+
+
 @pytest.fixture
 def session_factory() -> Iterator[sessionmaker[Session]]:
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -44,14 +58,14 @@ def db(session_factory: sessionmaker[Session]) -> Iterator[Session]:
 
 @pytest.fixture
 def client(session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
-    app = create_app()
+    application = create_app()
 
     def override_get_db() -> Iterator[Session]:
         with session_factory() as s:
             yield s
 
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as c:
+    application.dependency_overrides[get_db] = override_get_db
+    with TestClient(application) as c:
         yield c
 
 

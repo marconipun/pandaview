@@ -25,6 +25,7 @@ npm-debug.log*
 # --- Local database / media / temp ---
 *.db
 *.sqlite3
+backend/media/
 backend/tmp/
 *.mp4
 *.mov

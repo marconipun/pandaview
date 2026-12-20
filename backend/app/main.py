@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, dashboard, health, inspections, properties
+from app.routers import auth, dashboard, health, inspections, photos, properties
 
 
 def create_app() -> FastAPI:
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
     app.include_router(properties.router)
     app.include_router(inspections.router)
     app.include_router(dashboard.router)
+    app.include_router(photos.router)
     return app
 
 

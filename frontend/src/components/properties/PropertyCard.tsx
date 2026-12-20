@@ -1,4 +1,4 @@
-import { ArrowUpRight, DoorOpen, MapPin, UserRound } from 'lucide-react'
+import { ArrowUpRight, Camera, DoorOpen, MapPin, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
@@ -12,9 +12,23 @@ export function PropertyCard({ property }: { property: PropertyListItem }) {
       to={`/properties/${property.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition-all outline-none hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/40"
     >
-      {/* black header strip */}
-      <div className="relative overflow-hidden bg-ink px-5 py-4 text-ink-foreground">
-        <div className="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full bg-brand/25 blur-2xl" />
+      {/* Header: the cover photo with a dark fade, or a black strip when there is none. */}
+      <div
+        className={`relative flex flex-col justify-end overflow-hidden bg-ink px-5 py-4 text-ink-foreground ${property.cover ? 'min-h-40' : ''}`}
+      >
+        {property.cover ? (
+          <>
+            <img
+              src={property.cover.thumb_url}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover object-[center_70%] transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/30 to-ink/0" />
+          </>
+        ) : (
+          <div className="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full bg-brand/25 blur-2xl" />
+        )}
         <div className="relative flex items-start justify-between gap-3">
           <h3 className="font-heading text-lg leading-snug font-semibold text-white">{property.name}</h3>
           <ArrowUpRight className="size-5 shrink-0 text-white/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand" />
@@ -30,6 +44,10 @@ export function PropertyCard({ property }: { property: PropertyListItem }) {
           <span className="inline-flex items-center gap-1.5">
             <DoorOpen className="size-4 text-brand" />
             {property.room_count} {property.room_count === 1 ? 'room' : 'rooms'}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Camera className="size-4 text-brand" />
+            {property.photo_count} {property.photo_count === 1 ? 'photo' : 'photos'}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <UserRound className="size-4 text-brand" />

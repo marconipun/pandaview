@@ -52,3 +52,14 @@
   - Checked in the browser as manager (add property, add/reorder rooms, start and progress an inspection, delete property)
     and as landlord on a phone (read-only, unlinked property shows Not found).
   - Fixed a text-encoding slip from M1 in README.md and DECISIONS.md (a few dashes and dots were saved in the wrong encoding).
+- M3 started — property and room reference photos:
+  - Backend: `photos` table (migration 0003), upload of up to 20 photos at once (all-or-nothing), JPEG re-encoding with
+    thumbnails and EXIF/GPS removal, cover photo, delete (files removed too, also when a property is deleted), and
+    short-lived signed media links (D-012). Same ownership rules as properties.
+  - 20 new tests (67 total): resizing, metadata removal, non-images and oversize files rejected, cover, file clean-up,
+    permissions, signature tampering, expiry and path traversal.
+  - Frontend: photos can be added when creating a property; property page shows the cover as a banner, a photo gallery
+    with a full-size viewer (make cover, delete) and an uploader (drag and drop, or camera/gallery on phones); each room
+    has its own photos (thumbnail on the row, room photo dialog); property cards show the cover photo.
+  - Demo data: the seed script now adds 10 real sample photos (CC0, from Unsplash via Wikimedia Commons, credits in
+    `backend/app/demo_assets/CREDITS.md`) to the two demo properties: an exterior cover plus one photo per main room.

@@ -12,6 +12,7 @@ import type {
   InspectionStatus,
   InspectionType,
   Person,
+  Photo,
   PropertyDetail,
   PropertyListItem,
   Room,
@@ -137,4 +138,30 @@ export function useUpdateInspectionStatus(id: number) {
 export function useDeleteInspection(id: number) {
   const onSuccess = useRefresh()
   return useMutation({ mutationFn: () => del(`/inspections/${id}`), onSuccess })
+}
+
+// ---------- Photos ----------
+export function uploadPhotos(propertyId: number, files: File[], roomId?: number | null) {
+  const form = new FormData()
+  files.forEach((f) => form.append('files', f))
+  if (roomId != null) form.append('room_id', String(roomId))
+  return api<Photo[]>(`/properties/${propertyId}/photos`, { method: 'POST', body: form })
+}
+
+export function useUploadPhotos(propertyId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ files, roomId }: { files: File[]; roomId?: number | null }) => uploadPhotos(propertyId, files, roomId),
+    onSuccess,
+  })
+}
+
+export function useSetCoverPhoto() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (photoId: number) => post<Photo>(`/photos/${photoId}/cover`, {}), onSuccess })
+}
+
+export function useDeletePhoto() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (photoId: number) => del(`/photos/${photoId}`), onSuccess })
 }
