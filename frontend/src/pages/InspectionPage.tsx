@@ -1,12 +1,14 @@
-import { ArrowRight, Camera, Lock, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowRight, Camera, ClipboardList, Lock, RotateCcw, Trash2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
+import { AnalysisPanel } from '@/components/inspections/AnalysisPanel'
 import { EvidenceGrid } from '@/components/inspections/EvidenceGrid'
 import { EvidenceUploader } from '@/components/inspections/EvidenceUploader'
+import { FindingsList } from '@/components/inspections/FindingsList'
 import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
 import { StatusStepper } from '@/components/inspections/StatusStepper'
 import { AppShell } from '@/components/layout/AppShell'
@@ -62,15 +64,18 @@ export function InspectionPage() {
   const locked = insp.status === 'completed'
   const canUpload = isManager && !locked
   const photos = insp.media.filter((m) => m.kind === 'photo').length
+  const frames = insp.media.filter((m) => m.kind === 'frame').length
   const videos = insp.media.filter((m) => m.kind === 'video')
   const videoSeconds = videos.reduce((s, v) => s + (v.duration_s ?? 0), 0)
   const summary = [
     photos && `${photos} photo${photos === 1 ? '' : 's'}`,
     videos.length && `${videos.length} video${videos.length === 1 ? '' : 's'} (${formatDuration(videoSeconds)})`,
+    frames && `${frames} video frame${frames === 1 ? '' : 's'}`,
   ]
     .filter(Boolean)
     .join(' · ')
   const perRoom = (roomId: number) => insp.media.filter((m) => m.room_id === roomId).length
+  const issuesIn = (roomId: number) => insp.findings.filter((f) => f.room_id === roomId).length
 
   const next = NEXT_STATUSES[insp.status]
   const forward = next.find((s) => s !== 'in_progress' || insp.status === 'draft')
@@ -129,6 +134,7 @@ export function InspectionPage() {
           </div>
         </div>
         <div className="space-y-5 p-4 sm:p-5">
+          <AnalysisPanel insp={insp} canRun={canUpload} />
           {insp.media.length > 0 && <EvidenceGrid media={insp.media} rooms={insp.rooms} editable={canUpload} />}
           {canUpload && <EvidenceUploader inspectionId={insp.id} rooms={insp.rooms} limits={insp.limits} />}
           {locked && (
@@ -143,6 +149,23 @@ export function InspectionPage() {
         </div>
       </section>
 
+      {(insp.findings.length > 0 || insp.analysis?.status === 'ready') && (
+        <section className="mt-8">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <ClipboardList className="size-5 text-brand" />
+              Findings
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {insp.findings.length
+                ? `${insp.findings.length} draft${insp.findings.length === 1 ? '' : 's'} · nothing is shared until you review`
+                : 'No issues found'}
+            </span>
+          </div>
+          {insp.findings.length > 0 && <FindingsList findings={insp.findings} media={insp.media} rooms={insp.rooms} />}
+        </section>
+      )}
+
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">Rooms in this inspection</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -155,8 +178,13 @@ export function InspectionPage() {
                 <p className="truncate font-medium">{r.name}</p>
                 <p className="text-xs text-muted-foreground">{ROOM_KIND_LABELS[r.kind]}</p>
               </div>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-right text-xs text-muted-foreground">
                 {perRoom(r.id) || 'No'} file{perRoom(r.id) === 1 ? '' : 's'}
+                {issuesIn(r.id) > 0 && (
+                  <span className="block font-medium text-foreground">
+                    {issuesIn(r.id)} issue{issuesIn(r.id) === 1 ? '' : 's'}
+                  </span>
+                )}
               </span>
             </div>
           ))}

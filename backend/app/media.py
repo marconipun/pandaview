@@ -100,6 +100,11 @@ def media_out(m: Media) -> MediaOut:
         created_at=m.created_at,
         url=storage.signed_url(m.storage_key or ""),
         thumb_url=storage.signed_url(m.thumb_key or ""),
+        room_source=m.room_source,
+        room_confidence=m.room_confidence,
+        parent_video_id=m.parent_video_id,
+        timestamp_s=m.timestamp_s,
+        analysed=m.analysed_at is not None,
     )
 
 

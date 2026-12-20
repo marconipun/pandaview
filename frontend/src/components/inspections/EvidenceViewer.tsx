@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { errorMessage } from '@/lib/errors'
 import { formatBytes, formatDuration } from '@/lib/format'
 import { useDeleteMedia, useSetMediaRoom } from '@/lib/queries'
-import type { Media, Room } from '@/lib/types'
+import { LOW_CONFIDENCE, WHOLE_PROPERTY, type Media, type Room } from '@/lib/types'
 
 const NONE = 'none'
 const REUSE_LINK_MS = 30 * 60 * 1000
@@ -77,6 +77,8 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
   }
 
   const room = rooms.find((r) => r.id === item?.room_id)
+  const roomLabel = room?.name ?? (item?.room_source === 'ai' ? WHOLE_PROPERTY : 'Not sorted yet')
+  const aiConfidence = item?.room_source === 'ai' && item.room_confidence != null ? item.room_confidence : null
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onIndexChange(null)}>
       <DialogContent className="max-w-[calc(100%-1rem)] gap-0 overflow-hidden bg-ink p-0 text-white ring-white/10 sm:max-w-5xl">
@@ -131,10 +133,18 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <span className="min-w-0 text-sm text-white/70">
-                {index! + 1} / {count} · {item.kind === 'video' ? 'Video' : 'Photo'}
+                {index! + 1} / {count} · {item.kind === 'video' ? 'Video' : item.kind === 'frame' ? 'Video frame' : 'Photo'}
                 {item.duration_s != null && ` · ${formatDuration(item.duration_s)}`}
                 {item.kind === 'video' && ` · ${formatBytes(item.size_bytes)}`}
-                {!editable && ` · ${room?.name ?? 'Not sorted yet'}`}
+                {item.kind === 'frame' && item.timestamp_s != null && ` at ${formatDuration(item.timestamp_s)}`}
+                {!editable && ` · ${roomLabel}`}
+                {aiConfidence != null && (
+                  <span className={aiConfidence < LOW_CONFIDENCE ? 'text-warning' : undefined}>
+                    {' '}
+                    · AI {Math.round(aiConfidence * 100)}% sure
+                  </span>
+                )}
+                {item.room_source === 'human' && ' · set by you'}
               </span>
               {editable && (
                 <div className="flex items-center gap-2">
@@ -147,7 +157,7 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE}>Not sorted yet</SelectItem>
+                      <SelectItem value={NONE}>{item.room_source === 'ai' && !item.room_id ? WHOLE_PROPERTY : 'Not sorted yet'}</SelectItem>
                       {rooms.map((r) => (
                         <SelectItem key={r.id} value={String(r.id)}>
                           {r.name}

@@ -66,7 +66,18 @@ All demo accounts use the password `demo1234`. The login page has one-click butt
 | Tradesperson (electrical) | electrician@pandaview.demo |
 
 ## AI / mock approach
-_To be written._
+Pressing **Analyse evidence** on an inspection queues an analysis job; the page shows queued → processing (with steps
+and progress) → ready, or failed with a reason and a Retry button. The job:
+1. takes a frame from each walkthrough video every 2.5 s (drops near-identical frames, keeps each frame's timestamp);
+2. sorts photos and frames into rooms with a confidence score (shaky guesses under 60% are shown in amber);
+3. drafts findings (room, item, condition, severity, recommended action, evidence photo or video moment).
+
+Findings are drafts for the manager to review; nothing is shared automatically. A room the manager chose is never
+changed by the AI. The AI sits behind `AnalysisProvider` (`backend/app/analysis/types.py`), with two methods. The
+default `mock` provider compares evidence with the property's own room photos and picks findings from a catalogue of
+typical issues, so it runs offline and gives the same answer every time; a real vision model replaces it by
+implementing the same two methods (`ANALYSIS_PROVIDER` setting). Answers are cached by image and model version, so
+re-running costs nothing (D-007, D-016).
 
 ## Limitations and next steps
 _To be written._

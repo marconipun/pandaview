@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, del, patch, post, put } from '@/lib/api'
 import type {
+  AnalysisJob,
   DashboardStats,
   Inspection,
   InspectionDetail,
@@ -38,7 +39,15 @@ export const useProperty = (id: number) =>
   useQuery({ queryKey: keys.property(id), queryFn: () => api<PropertyDetail>(`/properties/${id}`) })
 
 export const useInspection = (id: number) =>
-  useQuery({ queryKey: keys.inspection(id), queryFn: () => api<InspectionDetail>(`/inspections/${id}`) })
+  useQuery({
+    queryKey: keys.inspection(id),
+    queryFn: () => api<InspectionDetail>(`/inspections/${id}`),
+    // While an analysis runs, check its progress every 1.5 s.
+    refetchInterval: (q) => {
+      const status = q.state.data?.analysis?.status
+      return status === 'queued' || status === 'processing' ? 1500 : false
+    },
+  })
 
 export const useLandlords = (enabled = true) =>
   useQuery({ queryKey: keys.landlords, queryFn: () => api<Person[]>('/landlords'), enabled })
@@ -139,6 +148,12 @@ export function useUpdateInspectionStatus(id: number) {
 export function useDeleteInspection(id: number) {
   const onSuccess = useRefresh()
   return useMutation({ mutationFn: () => del(`/inspections/${id}`), onSuccess })
+}
+
+// ---------- Analysis ----------
+export function useStartAnalysis(inspectionId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: () => post<AnalysisJob>(`/inspections/${inspectionId}/analysis`, {}), onSuccess })
 }
 
 // ---------- Inspection evidence ----------

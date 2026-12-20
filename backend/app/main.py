@@ -1,13 +1,29 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, dashboard, health, inspections, media, photos, properties
+from app.routers import analysis, auth, dashboard, health, inspections, media, photos, properties
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="PandaView API", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        worker = None
+        if settings.analysis_worker:
+            from app.analysis.worker import Worker
+            from app.db import SessionLocal
+
+            worker = Worker(SessionLocal)
+            worker.start()
+        yield
+        if worker:
+            worker.stop()
+
+    app = FastAPI(title="PandaView API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
@@ -23,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router)
     app.include_router(photos.router)
     app.include_router(media.router)
+    app.include_router(analysis.router)
     return app
 
 

@@ -2,7 +2,17 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import InspectionStatus, InspectionType, MediaKind, RoomKind
+from app.models import (
+    FindingSource,
+    FindingStatus,
+    InspectionStatus,
+    InspectionType,
+    JobStatus,
+    MediaKind,
+    RoomKind,
+    RoomSource,
+    Severity,
+)
 
 
 class ORMModel(BaseModel):
@@ -43,6 +53,40 @@ class MediaOut(BaseModel):
     created_at: datetime
     url: str
     thumb_url: str
+    room_source: RoomSource | None
+    room_confidence: float | None
+    parent_video_id: int | None
+    timestamp_s: float | None
+    analysed: bool
+
+
+class AnalysisJobOut(ORMModel):
+    id: int
+    status: JobStatus
+    step: str | None
+    progress: int
+    provider: str
+    error: str | None
+    attempts: int
+    summary: str | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class FindingOut(ORMModel):
+    id: int
+    room_id: int | None
+    item: str
+    condition: str
+    severity: Severity
+    recommended_action: str
+    source: FindingSource
+    status: FindingStatus
+    confidence: float | None
+    evidence_media_id: int | None
+    evidence_timestamp_s: float | None
+    created_at: datetime
+    updated_at: datetime
 
 
 class UploadStart(BaseModel):
@@ -115,6 +159,9 @@ class InspectionDetail(InspectionOut):
     rooms: list[RoomOut]
     media: list[MediaOut]
     limits: UploadLimits
+    analysis: AnalysisJobOut | None  # the latest job
+    findings: list[FindingOut]
+    unanalysed: int  # photos/videos added since the last analysis
 
 
 # ---------- Properties ----------

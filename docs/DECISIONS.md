@@ -120,3 +120,37 @@ server. On deployment (M9) the same flow will hand the browser short-lived signe
 Supabase bucket, because the free Render plan can't receive large uploads itself.
 **Notes:** HEVC videos from some iPhones may not play in every desktop browser (they are still stored and analysed);
 "Most compatible" camera format avoids this.
+
+## D-015 — Managers manage their own people; no platform admin in the MVP
+**Date:** 2026-12-20
+**Decision:** The manager is the lead user of their own business on PandaView, not an admin of the whole platform. A
+"People" page (milestone M6b, after M4–M6) will let a manager create or invite landlord and tradesperson accounts, edit
+them and link landlords to properties. Each manager sees only their own people and properties. A platform-wide admin role
+is left out.
+**Why:** The brief defines three roles (manager, landlord/viewer, tradesperson) and lists complex team permissions as out
+of scope. Today landlord and trade accounts exist only through the seed script, which a working product can't rely on.
+Chosen by the product owner over a platform admin role or no change.
+**Later option:** a platform admin role (all managers, usage, support) for a production version.
+
+## D-016 — Analysis runs as a queued job; room choice lives on the media row; mock provider
+**Date:** 2026-12-20
+**Decision:**
+- **Jobs:** "Analyse" creates a row in `analysis_jobs` (queued → processing → ready | failed, with step and progress).
+  A small worker thread in the API process runs queued jobs; jobs left "processing" by a restart are queued again. A
+  failed job shows its reason and is retried by starting a new one. Each run only handles evidence that is new since
+  the last run, so adding files later is cheap and earlier results don't change.
+- **Video frames:** ffmpeg takes a frame every 2.5 s (at most 120 per video), with the real timestamp of each;
+  near-identical frames are dropped (difference hash, D-007). Frames are stored as `media` rows of kind `frame` linked
+  to their video, so a finding can point at the exact moment.
+- **Room choice on the media row** (`room_id`, `room_source` ai|human, `room_confidence`) instead of the separate
+  `allocations` table in the plan's draft data model. Each file has exactly one current room, so one table is simpler
+  and the manager's choice (`human`) is never overwritten by a re-run. Clearing a room hands the file back to the AI.
+- **Provider interface:** `AnalysisProvider` with `allocate(image, rooms)` and `find_issues(image, room)`; every answer
+  is validated with Pydantic before it is saved, and wrapped in `CachedProvider` (`analysis_cache`, D-007).
+- **Mock provider:** compares each photo or frame with the property's own room photos (colour histogram and a small
+  layout image) and turns the similarity into a confidence; with no room photos it guesses with low confidence.
+  Findings are picked deterministically (seeded by the image) from a catalogue of typical issues per room type, and are
+  always drafts for human review.
+**Why:** The brief asks for visible processing states, a mock that a real model can replace, and human review. A
+database-backed queue needs no extra service on the free hosting plan and moves to a separate worker later unchanged.
+**Later:** a real vision model (M10) implements the same two methods; a separate worker process if jobs grow.

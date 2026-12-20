@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.access import get_inspection, get_property
@@ -6,13 +7,15 @@ from app.config import get_settings
 from app.db import get_db
 from app.deps import require_roles
 from app.media import delete_media_files, media_out
-from app.models import Inspection, InspectionStatus, Role, User
+from app.models import AnalysisJob, Finding, Inspection, InspectionStatus, MediaKind, Role, User
 from app.routers.media import ready_media
 from app.schemas.property import (
     InspectionDetail,
     InspectionIn,
     InspectionOut,
     InspectionUpdate,
+    AnalysisJobOut,
+    FindingOut,
     PropertySummary,
     RoomOut,
     UploadLimits,
@@ -33,9 +36,20 @@ TRANSITIONS: dict[InspectionStatus, set[InspectionStatus]] = {
 }
 
 
-def _detail(insp: Inspection) -> InspectionDetail:
+SEVERITY_ORDER = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def _detail(insp: Inspection, db: Session) -> InspectionDetail:
     prop = insp.property
     settings = get_settings()
+    media = ready_media(insp)
+    job = db.scalar(
+        select(AnalysisJob).where(AnalysisJob.inspection_id == insp.id).order_by(AnalysisJob.id.desc()).limit(1)
+    )
+    findings = sorted(
+        db.scalars(select(Finding).where(Finding.inspection_id == insp.id)),
+        key=lambda f: (SEVERITY_ORDER[f.severity.value], f.id),
+    )
     return InspectionDetail(
         id=insp.id,
         property_id=insp.property_id,
@@ -45,7 +59,10 @@ def _detail(insp: Inspection) -> InspectionDetail:
         updated_at=insp.updated_at,
         property=PropertySummary.model_validate(prop),
         rooms=[RoomOut.model_validate(r) for r in prop.rooms],
-        media=[media_out(m) for m in ready_media(insp)],
+        media=[media_out(m) for m in media],
+        analysis=AnalysisJobOut.model_validate(job) if job else None,
+        findings=[FindingOut.model_validate(f) for f in findings],
+        unanalysed=sum(1 for m in media if m.kind != MediaKind.frame and m.analysed_at is None),
         limits=UploadLimits(
             max_photo_mb=settings.max_upload_mb,
             max_video_mb=settings.max_video_mb,
@@ -68,7 +85,7 @@ def start_inspection(
 
 @router.get("/inspections/{inspection_id}", response_model=InspectionDetail)
 def read_inspection(inspection_id: int, user: User = Depends(reader), db: Session = Depends(get_db)) -> InspectionDetail:
-    return _detail(get_inspection(db, user, inspection_id))
+    return _detail(get_inspection(db, user, inspection_id), db)
 
 
 @router.patch("/inspections/{inspection_id}", response_model=InspectionDetail)
@@ -85,7 +102,7 @@ def update_inspection(
         insp.status = body.status
         db.commit()
         db.refresh(insp)
-    return _detail(insp)
+    return _detail(insp, db)
 
 
 @router.delete("/inspections/{inspection_id}", status_code=status.HTTP_204_NO_CONTENT)

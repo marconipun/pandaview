@@ -1,6 +1,14 @@
 """Import every model here so Alembic and tests see the full schema."""
 
 from app.models.property import (
+    AnalysisCache,
+    AnalysisJob,
+    Finding,
+    FindingSource,
+    FindingStatus,
+    JobStatus,
+    RoomSource,
+    Severity,
     Inspection,
     InspectionStatus,
     InspectionType,
@@ -15,6 +23,14 @@ from app.models.property import (
 from app.models.user import Role, User
 
 __all__ = [
+    "AnalysisCache",
+    "AnalysisJob",
+    "Finding",
+    "FindingSource",
+    "FindingStatus",
+    "JobStatus",
+    "RoomSource",
+    "Severity",
     "Inspection",
     "InspectionStatus",
     "InspectionType",

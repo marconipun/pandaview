@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.access import visible_properties
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import Inspection, InspectionStatus, Property, Role, User
+from app.models import Finding, FindingStatus, Inspection, InspectionStatus, Property, Role, User
 from app.schemas.property import DashboardStats
 
 router = APIRouter(tags=["dashboard"])
@@ -26,4 +26,11 @@ def stats(user: User = Depends(get_current_user), db: Session = Depends(get_db))
         )
         or 0
     )
-    return DashboardStats(properties=properties, open_inspections=open_inspections)
+    open_insp = select(Inspection.id).where(Inspection.property_id.in_(prop_ids), Inspection.status.in_(OPEN))
+    findings = (
+        db.scalar(
+            select(func.count()).where(Finding.inspection_id.in_(open_insp), Finding.status == FindingStatus.open)
+        )
+        or 0
+    )
+    return DashboardStats(properties=properties, open_inspections=open_inspections, findings_to_review=findings)

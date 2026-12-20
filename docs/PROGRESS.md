@@ -5,9 +5,10 @@
 - [x] M1 — Backend + frontend scaffolds running locally; auth with 3 demo roles
 - [x] M2 — Properties, rooms, inspections
 - [x] M3 — Media upload (photos/video) to storage
-- [ ] M4 — Processing jobs + mock analysis + room allocation with confidence
+- [x] M4 — Processing jobs + mock analysis + room allocation with confidence
 - [ ] M5 — Allocation correction UI
 - [ ] M6 — Findings review: edit / add / delete
+- [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
 - [ ] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [ ] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [ ] M9 — Mobile polish, tests, CI, deployment
@@ -80,3 +81,21 @@
   - Demo data: the completed check-in at Flat 4 has a 25-second walkthrough video (made from the CC0 photos) and three
     room photos, ready for the analysis work in M4.
   - Checked in the browser as manager (desktop and phone) and as landlord.
+- Decision D-015: managers manage their own landlords and tradespeople (People page, M6b); no platform admin.
+- M4 finished — analysis jobs, room sorting and draft findings (mock AI):
+  - Backend: migration 0005 adds `analysis_jobs`, `findings`, `analysis_cache`, and room source/confidence, frame
+    links and timestamps on `media`. Starting an analysis queues a job (manager only; not on completed inspections;
+    one at a time); a worker thread runs it and records step and progress. Videos are split into frames every 2.5 s
+    with near-duplicates dropped; photos and frames are sorted into rooms with a confidence; findings are drafted with
+    their evidence and video timestamp. Only new evidence is processed on a re-run; the manager's room choice is never
+    overwritten; answers are validated and cached; failures show a reason and can be retried (D-016).
+  - 15 new tests (97 total): frame timestamps and duplicate dropping, mock room matching and confidence, findings
+    contract, the full run through the API, re-runs and cache, failure and retry, invalid provider output,
+    permissions, manager corrections, video deletion removing frames, dashboard count, seeded demo analysis.
+  - Frontend: analysis panel on the inspection page (queued/processing with steps and progress, ready with a summary,
+    failed with Retry; polls while running), confidence on each room tag (amber below 60%), video frames shown after
+    their video with a timestamp, a "Whole property" group, and a Findings section grouped by room with severity,
+    action and a thumbnail that opens the evidence (marked "AI draft · needs your review"). The dashboard counts open
+    findings.
+  - Demo data: the seed analyses the Flat 4 check-in, so it opens with frames sorted into rooms and six draft findings.
+  - Checked in the browser on desktop and phone, including a live run and a re-run with new files.

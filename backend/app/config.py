@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     max_video_seconds: int = 300  # 5 minutes
     upload_chunk_mb: int = 8
 
+    # Analysis (M4): "mock" works offline and free; real providers plug in behind the same interface (M10).
+    analysis_provider: str = "mock"
+    analysis_worker: bool = True  # run queued jobs in a background thread of the API process
+    frame_interval_s: float = 2.5  # take a still from videos this often
+    max_frames_per_video: int = 120
+
 
 @lru_cache
 def get_settings() -> Settings:

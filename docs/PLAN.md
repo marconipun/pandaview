@@ -24,7 +24,7 @@ result becomes a shareable, signable report and trade-quote requests.
 ## Roles and permissions (manager-centric)
 | Role | Can |
 |---|---|
-| Property manager | Create properties/rooms, run inspections, upload media, correct allocations, edit findings, generate and share/revoke reports, raise quote requests, compare and accept quotes |
+| Property manager | Manage their own landlords and tradespeople (create/invite, edit, link to properties; D-015), create properties/rooms, run inspections, upload media, correct allocations, edit findings, generate and share/revoke reports, raise quote requests, compare and accept quotes |
 | Landlord / viewer | Read properties they are linked to, their inspections and reports; acknowledge/sign reports; see quotes for their properties and accept one (D-013) |
 | Tradesperson | See only quote requests sent to them; submit/update their own quote |
 
@@ -48,8 +48,8 @@ users            id, email, password_hash, name, role(manager|landlord|trade), p
 properties       id, manager_id→users, landlord_id→users?, name, address
 rooms            id, property_id, name, kind(kitchen|bathroom|bedroom|...), sort_order
 inspections      id, property_id, type(check_in|check_out|mid_term|general), status, created_by, created_at
-media            id, inspection_id, kind(photo|video|frame), storage_path, parent_video_id?, timestamp_s?, upload_status
-allocations      id, media_id, room_id, confidence, source(ai|human), updated_by, updated_at
+media            id, inspection_id, kind(photo|video|frame), storage_path, parent_video_id?, timestamp_s?, upload_status,
+                 room_id?, room_source(ai|human)?, room_confidence?, content_hash?, analysed_at?   (D-016)
 analysis_jobs    id, inspection_id, status(queued|processing|ready|failed), provider, error, attempts, timestamps
 findings         id, inspection_id, room_id, item, condition, severity(low|medium|high|urgent),
                  recommended_action, source(ai|manual), status(open|quote_requested|quote_accepted|resolved),
@@ -66,13 +66,14 @@ room_memory      id, property_id, room_id, summary_json, source_inspection_id, u
 ```
 
 ## Media processing and room allocation
-_To be detailed as built._ Outline: photos and extracted frames → `AnalysisProvider.allocate()` returns
-`{room_id, confidence}` per item → stored as `allocations(source=ai)`. User corrections overwrite with
-`source=human`, which the analysis step respects.
+Photos and extracted frames → `AnalysisProvider.allocate()` returns `{room_id, confidence}` per item → stored on the
+media row with `room_source=ai`. A manager's choice is stored with `room_source=human` and is never overwritten by a
+later run (D-016). Videos are split into frames every 2.5 s with near-duplicates dropped; each frame keeps its timestamp.
 
 ## Mock analysis
-_To be detailed as built._ Outline: deterministic (seeded by media hash) so results are repeatable,
-returns the same schema a real model must return, validated by Pydantic before saving.
+Built in M4 (`backend/app/analysis/mock.py`). Rooms are matched against the property's own room photos; findings are
+picked deterministically (seeded by the image) from a per-room-type catalogue. Same schema a real model must return,
+validated by Pydantic before saving (D-016).
 
 ## AI memory layer (token saving)
 Any provider is wrapped as `CachedAnalysisProvider(provider)`, so the rest of the app is unchanged. Details in decision D-007.

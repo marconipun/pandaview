@@ -68,7 +68,7 @@ export interface Photo {
   thumb_url: string
 }
 
-export type MediaKind = 'photo' | 'video'
+export type MediaKind = 'photo' | 'video' | 'frame'
 
 /** Evidence captured during an inspection. */
 export interface Media {
@@ -85,7 +85,59 @@ export interface Media {
   /** Short-lived signed links: the photo or video, and a thumbnail / poster frame. */
   url: string
   thumb_url: string
+  /** Who set the room: the AI (with a confidence score) or the manager. */
+  room_source: 'ai' | 'human' | null
+  room_confidence: number | null
+  /** Frames: the video they were taken from, and when. */
+  parent_video_id: number | null
+  timestamp_s: number | null
+  analysed: boolean
 }
+
+export type JobStatus = 'queued' | 'processing' | 'ready' | 'failed'
+
+export interface AnalysisJob {
+  id: number
+  status: JobStatus
+  step: string | null
+  progress: number
+  provider: string
+  error: string | null
+  attempts: number
+  summary: string | null
+  created_at: string
+  finished_at: string | null
+}
+
+export type Severity = 'low' | 'medium' | 'high' | 'urgent'
+
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+}
+
+export interface Finding {
+  id: number
+  room_id: number | null
+  item: string
+  condition: string
+  severity: Severity
+  recommended_action: string
+  source: 'ai' | 'manual'
+  status: 'open' | 'quote_requested' | 'quote_accepted' | 'resolved'
+  confidence: number | null
+  evidence_media_id: number | null
+  evidence_timestamp_s: number | null
+  created_at: string
+  updated_at: string
+}
+
+/** Below this the AI's room is highlighted for the manager to check. */
+export const LOW_CONFIDENCE = 0.6
+/** Label for evidence the AI placed outside any room. */
+export const WHOLE_PROPERTY = 'Whole property'
 
 export interface UploadLimits {
   max_photo_mb: number
@@ -132,6 +184,9 @@ export interface InspectionDetail extends Inspection {
   rooms: Room[]
   media: Media[]
   limits: UploadLimits
+  analysis: AnalysisJob | null
+  findings: Finding[]
+  unanalysed: number
 }
 
 export interface DashboardStats {

@@ -10,6 +10,7 @@ import shutil
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.access import NOT_FOUND, get_inspection
@@ -18,7 +19,7 @@ from app.db import get_db
 from app.deps import require_roles
 from app.images import InvalidImage
 from app.media import delete_media_files, incoming_dir, kind_for, media_out, store_evidence, video_type
-from app.models import Inspection, InspectionStatus, Media, MediaKind, MediaStatus, Role, Room, User
+from app.models import Inspection, InspectionStatus, Media, MediaKind, MediaStatus, Role, Room, RoomSource, User
 from app.schemas.property import MediaOut, MediaUpdate, UploadSession, UploadStart
 from app.videos import InvalidVideo
 
@@ -97,6 +98,8 @@ def start_upload(
     m = Media(
         inspection_id=insp.id,
         room_id=body.room_id,
+        room_source=RoomSource.human if body.room_id is not None else None,
+        room_confidence=1.0 if body.room_id is not None else None,
         kind=kind,
         status=MediaStatus.uploading,
         content_type=content_type,
@@ -176,10 +179,15 @@ def complete_upload(media_id: int, user: User = Depends(manager), db: Session = 
 def update_media(
     media_id: int, body: MediaUpdate, user: User = Depends(manager), db: Session = Depends(get_db)
 ) -> MediaOut:
-    """Tag the room a photo or video shows (the AI suggests rooms from M4)."""
+    """Set the room a photo, frame or video shows. The manager's choice always beats the AI's."""
     m = _get_media(db, user, media_id, uploading=False)
     _check_room(db, m.inspection, body.room_id)
     m.room_id = body.room_id
+    # Clearing the room hands the file back to the AI; choosing one fixes it.
+    m.room_source = RoomSource.human if body.room_id is not None else None
+    m.room_confidence = 1.0 if body.room_id is not None else None
+    if body.room_id is None:
+        m.analysed_at = None
     db.commit()
     db.refresh(m)
     return media_out(m)
@@ -189,13 +197,25 @@ def update_media(
 def delete_media(media_id: int, user: User = Depends(manager), db: Session = Depends(get_db)) -> Response:
     """Delete evidence, or cancel an unfinished upload."""
     m = _get_media(db, user, media_id)
-    db.delete(m)
+    frames = list(db.scalars(select(Media).where(Media.parent_video_id == m.id)))
+    db.delete(m)  # its frames go too (ON DELETE CASCADE)
     db.commit()
-    delete_media_files([m])
+    delete_media_files([m, *frames])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def ready_media(insp: Inspection) -> list[Media]:
-    return [m for m in insp.media if m.status == MediaStatus.ready]
+    """Finished evidence in upload order, each video followed by its frames."""
+    ready = [m for m in insp.media if m.status == MediaStatus.ready]
+    frames: dict[int, list[Media]] = {}
+    for m in ready:
+        if m.kind == MediaKind.frame and m.parent_video_id is not None:
+            frames.setdefault(m.parent_video_id, []).append(m)
+    ordered: list[Media] = []
+    for m in ready:
+        if m.kind != MediaKind.frame:
+            ordered.append(m)
+            ordered.extend(sorted(frames.get(m.id, []), key=lambda f: f.timestamp_s or 0))
+    return ordered
 
 

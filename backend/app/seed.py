@@ -127,13 +127,31 @@ def seed_demo_evidence(db: Session) -> int:
     return added
 
 
+def seed_demo_analysis(db: Session) -> int:
+    """Analyse demo evidence that has never been analysed, so the demo check-in has rooms and findings."""
+    from app.analysis.worker import run_pending
+    from app.models import AnalysisJob, JobStatus
+
+    queued = 0
+    for insp in db.scalars(select(Inspection)):
+        has_new = any(m.status == MediaStatus.ready and m.analysed_at is None for m in insp.media)
+        never_run = db.scalar(select(AnalysisJob.id).where(AnalysisJob.inspection_id == insp.id).limit(1)) is None
+        if has_new and never_run:
+            db.add(AnalysisJob(inspection_id=insp.id, status=JobStatus.queued, provider="mock"))
+            queued += 1
+    db.commit()
+    return run_pending(db) if queued else 0
+
+
 if __name__ == "__main__":
     with SessionLocal() as session:
         n = seed_demo_users(session)
         p = seed_demo_properties(session)
         ph = seed_demo_photos(session)
         ev = seed_demo_evidence(session)
+        an = seed_demo_analysis(session)
     print(f"Demo users ready ({n} created). Password for all: {DEMO_PASSWORD}")
     print(f"Demo properties: {p} created" if p else "Demo properties: already present")
     print(f"Demo photos: {ph} added" if ph else "Demo photos: already present")
     print(f"Demo evidence: {ev} files added" if ev else "Demo evidence: already present")
+    print(f"Demo analysis: {an} inspection(s) analysed" if an else "Demo analysis: already done")
