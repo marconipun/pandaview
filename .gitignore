@@ -27,6 +27,9 @@ backend/tmp/
 *.mp4
 *.mov
 
+# --- Claude Code personal settings ---
+.claude/settings.local.json
+
 # --- Editors / OS ---
 .vscode/*
 !.vscode/extensions.json

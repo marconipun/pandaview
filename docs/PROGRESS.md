@@ -19,3 +19,6 @@
 ### 2026-12-20
 - Read the brief and agreed the stack, roles and build order.
 - Created the repository structure, `.gitignore`, env examples and docs.
+- Pushed to a private GitHub repo.
+- Added local Claude Code guardrails: approval is required before file changes and destructive git commands. The settings file is git-ignored.
+- Decided the AI memory layer (D-007) to cut token usage; the interface and tables are planned for M4.

@@ -40,3 +40,16 @@ sign reports; tradespeople see only quote requests addressed to them. Only manag
 **Date:** 2026-12-20
 **Decision:** Private GitHub repo under the developer's account; founder invited as collaborator.
 **Why:** The brief says IP/ownership is agreed separately in writing; private until then.
+
+## D-007 — Memory layer to reduce AI token usage
+**Date:** 2026-12-20
+**Decision:** Wrap any AI provider in a `CachedAnalysisProvider` backed by Postgres, with five parts:
+1. **Frame de-duplication:** a perceptual hash (`imagehash`) drops near-identical video frames before analysis.
+2. **Result cache** (`analysis_cache`): content hash + provider + model + prompt version → stored result. A repeat costs no API call.
+3. **Room memory** (`room_memory`): a compact summary per room, built only from **human-approved** findings. It is sent with the next inspection instead of old photos, which makes check-in vs. check-out comparison cheap.
+4. **Prompt-prefix caching:** fixed instructions and the output schema always go first, so provider-side caching (Gemini implicit caching, Groq prompt caching) applies.
+5. **Smaller inputs:** images downscaled to about 768 px and frames batched per room.
+
+**Alternatives:** Hosted memory services (Mem0, Zep), which add an external dependency and cost; no caching at all.
+**Why:** Keeps free-tier usage low now and paid usage low later. It needs no extra service, works with the mock provider so it is testable without API cost, and only human-approved data enters memory, so AI mistakes don't carry over.
+**When:** Interface and tables in M4; real savings from M10 (Gemini/Groq). Optional later: pgvector similarity search over past findings.

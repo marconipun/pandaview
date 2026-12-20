@@ -58,6 +58,8 @@ acknowledgements id, share_link_id, signer_name, signature_data, signed_at
 quote_requests   id, finding_id, created_by, status(open|awarded|closed), notes
 quote_invites    quote_request_id, trade_id
 quotes           id, quote_request_id, trade_id, amount, eta_days, message, status(submitted|accepted|rejected)
+analysis_cache   id, content_hash, provider, model, prompt_version, result_json, created_at
+room_memory      id, property_id, room_id, summary_json, source_inspection_id, updated_at
 ```
 
 ## Media processing and room allocation
@@ -68,6 +70,13 @@ _To be detailed as built._ Outline: photos and extracted frames → `AnalysisPro
 ## Mock analysis
 _To be detailed as built._ Outline: deterministic (seeded by media hash) so results are repeatable,
 returns the same schema a real model must return, validated by Pydantic before saving.
+
+## AI memory layer (token saving)
+Any provider is wrapped as `CachedAnalysisProvider(provider)`, so the rest of the app is unchanged. Details in decision D-007.
+- Near-duplicate video frames are dropped with a perceptual hash before analysis.
+- Results are cached by content hash + provider + model + prompt version (`analysis_cache`).
+- Per-room summaries of **human-approved** findings (`room_memory`) are sent instead of old photos on the next inspection.
+- A stable prompt prefix lets provider-side caching apply; images are downscaled and batched per room.
 
 ## Left out (so far)
 Marketing site, payments, native app, production-grade AI, complex team permissions, third-party integrations.
