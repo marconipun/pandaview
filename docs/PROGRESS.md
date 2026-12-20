@@ -2,9 +2,9 @@
 
 ## Milestones
 - [x] M0 — Repo, structure, docs
-- [ ] M1 — Backend + frontend scaffolds running locally; auth with 3 demo roles
+- [x] M1 — Backend + frontend scaffolds running locally; auth with 3 demo roles
 - [x] M2 — Properties, rooms, inspections
-- [ ] M3 — Media upload (photos/video) to storage
+- [x] M3 — Media upload (photos/video) to storage
 - [ ] M4 — Processing jobs + mock analysis + room allocation with confidence
 - [ ] M5 — Allocation correction UI
 - [ ] M6 — Findings review: edit / add / delete
@@ -63,3 +63,20 @@
     has its own photos (thumbnail on the row, room photo dialog); property cards show the cover photo.
   - Demo data: the seed script now adds 10 real sample photos (CC0, from Unsplash via Wikimedia Commons, credits in
     `backend/app/demo_assets/CREDITS.md`) to the two demo properties: an exterior cover plus one photo per main room.
+- Decision D-013: the manager or the linked landlord can accept a quote (first wins; recorded); applies in M8.
+- M3 finished — inspection evidence (photos and walkthrough videos):
+  - Backend: `media` table (migration 0004). Files are uploaded in 8 MB chunks (start → chunks → complete), so phones
+    on slow connections show real progress and retry single chunks. Photos are re-encoded as before; videos are checked
+    with the bundled ffmpeg (real MP4/MOV/WebM, at most 5 minutes and 400 MB), kept as uploaded, and get a poster frame.
+    Files can be tagged with a room, deleted, and are locked once the inspection is completed. Signed links now support
+    Range requests so videos can be seeked. Unfinished uploads are cleaned up. Limits are settings (D-014).
+  - 14 new tests (82 total): photo and video upload, multi-chunk with a missing and a wrong-sized chunk, WebM without a
+    duration header, the 5-minute limit, type and size limits, fake files, room tags, locking, who can see and upload,
+    and file clean-up when evidence, an inspection or a property is deleted.
+  - Frontend: Evidence section on the inspection page with an uploader (drag and drop, or camera/gallery on phones;
+    optional room for the batch; per-file progress, cancel and retry; too-long or wrong files are caught before
+    uploading), a grid filterable by room, and a viewer that plays videos and lets the manager change the room or delete.
+    Room cards show how many files each room has. Landlords can view the evidence; it is read-only for them.
+  - Demo data: the completed check-in at Flat 4 has a 25-second walkthrough video (made from the CC0 photos) and three
+    room photos, ready for the analysis work in M4.
+  - Checked in the browser as manager (desktop and phone) and as landlord.

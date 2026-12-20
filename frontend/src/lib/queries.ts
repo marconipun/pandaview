@@ -11,6 +11,7 @@ import type {
   InspectionDetail,
   InspectionStatus,
   InspectionType,
+  Media,
   Person,
   Photo,
   PropertyDetail,
@@ -138,6 +139,26 @@ export function useUpdateInspectionStatus(id: number) {
 export function useDeleteInspection(id: number) {
   const onSuccess = useRefresh()
   return useMutation({ mutationFn: () => del(`/inspections/${id}`), onSuccess })
+}
+
+// ---------- Inspection evidence ----------
+export function useInvalidateInspection(id: number) {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries({ queryKey: keys.inspection(id) })
+}
+
+export function useSetMediaRoom() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ mediaId, roomId }: { mediaId: number; roomId: number | null }) =>
+      patch<Media>(`/inspection-media/${mediaId}`, { room_id: roomId }),
+    onSuccess,
+  })
+}
+
+export function useDeleteMedia() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (mediaId: number) => del(`/inspection-media/${mediaId}`), onSuccess })
 }
 
 // ---------- Photos ----------

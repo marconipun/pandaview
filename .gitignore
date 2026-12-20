@@ -29,6 +29,8 @@ backend/media/
 backend/tmp/
 *.mp4
 *.mov
+# ...except the small CC0 demo walkthrough used by the seed script
+!backend/app/demo_assets/*.mp4
 
 # --- Claude Code personal settings ---
 .claude/settings.local.json

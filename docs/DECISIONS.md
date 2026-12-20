@@ -96,3 +96,27 @@ images, fixes phone rotation, and strips EXIF metadata such as GPS location from
 phones. Inspection uploads in M3 reuse the same storage.
 **Notes:** Photos belong to a property and optionally to a room; deleting a room keeps its photos on the property.
 HEIC (iPhone) photos are accepted and converted.
+
+## D-013 — Manager or landlord can accept a quote
+**Date:** 2026-12-20
+**Decision:** The landlord linked to a property can see the quotes for it and accept one, as the manager can. Whoever accepts
+first decides: the other quotes are declined and the finding moves to "quote accepted". The manager can mark one quote as
+"Recommended". The app records who accepted and when. With no landlord linked, only the manager can accept. Creating quote
+requests and inviting tradespeople stays with the manager.
+**Why:** The landlord pays for the repair, so they should be able to approve it, without the manager having to relay every
+quote. Chosen by the product owner over an approval-limit model.
+**Later option:** a per-property limit under which the manager accepts alone and above which the landlord must approve
+(common in UK letting agreements). Not in the MVP.
+
+## D-014 — Chunked uploads for inspection evidence; videos kept as uploaded
+**Date:** 2026-12-20
+**Decision:** Inspection photos and videos are uploaded in chunks (8 MB): the app declares the file, sends each chunk,
+then asks the server to check and store it. Videos are limited to 5 minutes and 400 MB (set by the product owner; both are
+settings) and must be real MP4, MOV or WebM files, checked with the ffmpeg bundled in `imageio-ffmpeg`. They are stored as
+uploaded, with a poster frame; frames for analysis are extracted in M4. A completed inspection's evidence is locked.
+**Why:** Walkthrough videos are large and are often filmed on phones with weak signal: chunks give real progress and let a
+single failed piece be retried instead of the whole file. Keeping the original video avoids slow re-encoding on a free
+server. On deployment (M9) the same flow will hand the browser short-lived signed URLs to upload straight to the private
+Supabase bucket, because the free Render plan can't receive large uploads itself.
+**Notes:** HEVC videos from some iPhones may not play in every desktop browser (they are still stored and analysed);
+"Most compatible" camera format avoids this.

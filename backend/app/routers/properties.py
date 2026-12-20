@@ -6,6 +6,7 @@ from app.access import get_property, get_room, visible_properties
 from app.db import get_db
 from app.deps import require_roles
 from app.models import InspectionStatus, Property, Role, Room, RoomKind, User
+from app.media import delete_media_files
 from app.photos import cover_of, delete_files, photo_out
 from app.schemas.property import (
     PersonOut,
@@ -124,9 +125,11 @@ def update_property(
 def delete_property(property_id: int, user: User = Depends(manager), db: Session = Depends(get_db)) -> Response:
     prop = get_property(db, user, property_id, write=True)
     photos = list(prop.photos)
+    media = [m for insp in prop.inspections for m in insp.media]
     db.delete(prop)
     db.commit()
     delete_files(photos)  # remove stored files only once the rows are gone
+    delete_media_files(media)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

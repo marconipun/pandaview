@@ -1,10 +1,12 @@
-import { ArrowRight, Camera, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { ArrowRight, Camera, Lock, RotateCcw, Trash2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
+import { EvidenceGrid } from '@/components/inspections/EvidenceGrid'
+import { EvidenceUploader } from '@/components/inspections/EvidenceUploader'
 import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
 import { StatusStepper } from '@/components/inspections/StatusStepper'
 import { AppShell } from '@/components/layout/AppShell'
@@ -13,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDuration } from '@/lib/format'
 import { useDeleteInspection, useInspection, useUpdateInspectionStatus } from '@/lib/queries'
 import { INSPECTION_TYPE_LABELS, NEXT_STATUSES, ROOM_KIND_LABELS, type InspectionStatus } from '@/lib/types'
 
@@ -57,6 +59,19 @@ export function InspectionPage() {
     }
   }
 
+  const locked = insp.status === 'completed'
+  const canUpload = isManager && !locked
+  const photos = insp.media.filter((m) => m.kind === 'photo').length
+  const videos = insp.media.filter((m) => m.kind === 'video')
+  const videoSeconds = videos.reduce((s, v) => s + (v.duration_s ?? 0), 0)
+  const summary = [
+    photos && `${photos} photo${photos === 1 ? '' : 's'}`,
+    videos.length && `${videos.length} video${videos.length === 1 ? '' : 's'} (${formatDuration(videoSeconds)})`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const perRoom = (roomId: number) => insp.media.filter((m) => m.room_id === roomId).length
+
   const next = NEXT_STATUSES[insp.status]
   const forward = next.find((s) => s !== 'in_progress' || insp.status === 'draft')
   const back = insp.status === 'in_review' ? 'in_progress' : undefined
@@ -97,27 +112,36 @@ export function InspectionPage() {
         <StatusStepper status={insp.status} />
       </div>
 
-      {/* Upload area arrives in M3 */}
-      <div className="relative mt-6 overflow-hidden rounded-2xl bg-ink p-6 text-ink-foreground sm:p-8">
-        <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-brand/25 blur-3xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
-              <Camera className="size-6" />
+      <section className="mt-6 overflow-hidden rounded-2xl border bg-card">
+        <div className="relative overflow-hidden bg-ink p-5 text-ink-foreground sm:p-6">
+          <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-brand/25 blur-3xl" />
+          <div className="relative flex items-start gap-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
+              <Camera className="size-5" />
             </span>
-            <div>
-              <h2 className="text-lg font-semibold text-white">Upload walkthrough video and photos</h2>
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-white">Evidence</h2>
               <p className="text-sm text-white/60">
-                PandaView will sort them into rooms and draft findings for you to review.
+                {summary ? `${summary}.` : 'No photos or videos yet.'}{' '}
+                {canUpload && 'Film a walkthrough or take photos; PandaView will sort them into rooms and draft findings.'}
               </p>
             </div>
           </div>
-          <Button disabled className="bg-white/10 text-white">
-            <Upload />
-            Coming in M3
-          </Button>
         </div>
-      </div>
+        <div className="space-y-5 p-4 sm:p-5">
+          {insp.media.length > 0 && <EvidenceGrid media={insp.media} rooms={insp.rooms} editable={canUpload} />}
+          {canUpload && <EvidenceUploader inspectionId={insp.id} rooms={insp.rooms} limits={insp.limits} />}
+          {locked && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Lock className="size-4" />
+              This inspection is completed, so its evidence is locked.
+            </p>
+          )}
+          {!isManager && insp.media.length === 0 && (
+            <p className="text-sm text-muted-foreground">The manager hasn’t uploaded anything yet.</p>
+          )}
+        </div>
+      </section>
 
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">Rooms in this inspection</h2>
@@ -131,7 +155,9 @@ export function InspectionPage() {
                 <p className="truncate font-medium">{r.name}</p>
                 <p className="text-xs text-muted-foreground">{ROOM_KIND_LABELS[r.kind]}</p>
               </div>
-              <span className="text-xs text-muted-foreground">0 photos</span>
+              <span className="text-xs text-muted-foreground">
+                {perRoom(r.id) || 'No'} file{perRoom(r.id) === 1 ? '' : 's'}
+              </span>
             </div>
           ))}
         </div>

@@ -8,6 +8,7 @@ URLs implements the same interface (planned for M9).
 
 import hashlib
 import hmac
+import shutil
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -19,6 +20,7 @@ from app.config import get_settings
 
 class Storage(Protocol):
     def save(self, key: str, data: bytes, content_type: str) -> None: ...
+    def save_file(self, key: str, source: Path, content_type: str) -> None: ...
     def read(self, key: str) -> bytes: ...
     def delete(self, key: str) -> None: ...
     def signed_url(self, key: str) -> str: ...
@@ -51,6 +53,15 @@ class LocalStorage:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
 
+    def save_file(self, key: str, source: Path, content_type: str) -> None:
+        """Move a (possibly large) local file into storage without loading it into memory."""
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(source, path)
+
+    def path_of(self, key: str) -> Path:
+        return self._path(key)
+
     def read(self, key: str) -> bytes:
         return self._path(key).read_bytes()
 
@@ -58,7 +69,12 @@ class LocalStorage:
         return self._path(key).is_file()
 
     def delete(self, key: str) -> None:
-        self._path(key).unlink(missing_ok=True)
+        path = self._path(key)
+        path.unlink(missing_ok=True)
+        try:
+            path.parent.rmdir()  # tidy up the folder once it is empty
+        except OSError:
+            pass
 
     def signed_url(self, key: str) -> str:
         settings = get_settings()

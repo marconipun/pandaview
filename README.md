@@ -28,7 +28,7 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 cp .env.example .env              # then set JWT_SECRET
 alembic upgrade head              # create tables
-python -m app.seed                # create demo users and sample properties
+python -m app.seed                # demo users, sample properties, photos and inspection evidence
 uvicorn app.main:app --reload
 ```
 
@@ -39,6 +39,9 @@ npm install
 cp .env.example .env.local
 npm run dev
 ```
+
+Uploaded files are kept in `backend/media/` (git-ignored). Video checks use the ffmpeg that comes with the
+`imageio-ffmpeg` package, so nothing else needs installing. Demo photos are CC0; see `backend/app/demo_assets/CREDITS.md`.
 
 **Tests:** `cd backend && pytest` · **Frontend build check:** `cd frontend && npm run build`
 

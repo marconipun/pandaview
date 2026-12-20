@@ -2,10 +2,21 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.access import get_inspection, get_property
+from app.config import get_settings
 from app.db import get_db
 from app.deps import require_roles
+from app.media import delete_media_files, media_out
 from app.models import Inspection, InspectionStatus, Role, User
-from app.schemas.property import InspectionDetail, InspectionIn, InspectionOut, InspectionUpdate, PropertySummary, RoomOut
+from app.routers.media import ready_media
+from app.schemas.property import (
+    InspectionDetail,
+    InspectionIn,
+    InspectionOut,
+    InspectionUpdate,
+    PropertySummary,
+    RoomOut,
+    UploadLimits,
+)
 
 router = APIRouter(tags=["inspections"])
 
@@ -24,6 +35,7 @@ TRANSITIONS: dict[InspectionStatus, set[InspectionStatus]] = {
 
 def _detail(insp: Inspection) -> InspectionDetail:
     prop = insp.property
+    settings = get_settings()
     return InspectionDetail(
         id=insp.id,
         property_id=insp.property_id,
@@ -33,6 +45,12 @@ def _detail(insp: Inspection) -> InspectionDetail:
         updated_at=insp.updated_at,
         property=PropertySummary.model_validate(prop),
         rooms=[RoomOut.model_validate(r) for r in prop.rooms],
+        media=[media_out(m) for m in ready_media(insp)],
+        limits=UploadLimits(
+            max_photo_mb=settings.max_upload_mb,
+            max_video_mb=settings.max_video_mb,
+            max_video_seconds=settings.max_video_seconds,
+        ),
     )
 
 
@@ -75,6 +93,8 @@ def delete_inspection(inspection_id: int, user: User = Depends(manager), db: Ses
     insp = get_inspection(db, user, inspection_id, write=True)
     if insp.status != S.draft:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only draft inspections can be deleted")
+    media = list(insp.media)
     db.delete(insp)
     db.commit()
+    delete_media_files(media)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

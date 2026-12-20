@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import InspectionStatus, InspectionType, RoomKind
+from app.models import InspectionStatus, InspectionType, MediaKind, RoomKind
 
 
 class ORMModel(BaseModel):
@@ -27,6 +27,46 @@ class PhotoOut(BaseModel):
     # Short-lived signed links; fetch fresh ones by reloading the property.
     url: str
     thumb_url: str
+
+
+# ---------- Inspection media (evidence) ----------
+class MediaOut(BaseModel):
+    id: int
+    kind: MediaKind
+    room_id: int | None
+    width: int | None
+    height: int | None
+    duration_s: float | None
+    size_bytes: int
+    content_type: str
+    original_name: str | None
+    created_at: datetime
+    url: str
+    thumb_url: str
+
+
+class UploadStart(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    size: int = Field(gt=0)
+    content_type: str = Field(default="", max_length=100)
+    room_id: int | None = None
+
+
+class UploadSession(BaseModel):
+    media_id: int
+    kind: MediaKind
+    chunk_size: int
+    chunk_count: int
+
+
+class MediaUpdate(BaseModel):
+    room_id: int | None
+
+
+class UploadLimits(BaseModel):
+    max_photo_mb: int
+    max_video_mb: int
+    max_video_seconds: int
 
 
 # ---------- Rooms ----------
@@ -73,6 +113,8 @@ class InspectionOut(ORMModel):
 class InspectionDetail(InspectionOut):
     property: "PropertySummary"
     rooms: list[RoomOut]
+    media: list[MediaOut]
+    limits: UploadLimits
 
 
 # ---------- Properties ----------

@@ -15,3 +15,6 @@ originally published on Unsplash and mirrored on Wikimedia Commons. Resized to 1
 | house-kitchen.jpg | Blue white kitchen interior (Unsplash).jpg | NeONBRAND neonbrand | CC0 | https://commons.wikimedia.org/wiki/File:Blue_white_kitchen_interior_(Unsplash).jpg |
 | house-living-room.jpg | At Home (Unsplash).jpg | Naomi Hébert naomish | CC0 | https://commons.wikimedia.org/wiki/File:At_Home_(Unsplash).jpg |
 | house-bedroom.jpg | Warsaw Sunrise (Unsplash).jpg | Sylwia Pietruszka pietruszka | CC0 | https://commons.wikimedia.org/wiki/File:Warsaw_Sunrise_(Unsplash).jpg |
+
+`flat-walkthrough.mp4` is a 25-second demo video made with ffmpeg from the five `flat-*.jpg` photos above (slow zoom
+on each), standing in for a phone walkthrough of Flat 4.

@@ -24,7 +24,11 @@ class Settings(BaseSettings):
     # Public base URL of this API, used to build signed media links.
     api_base_url: str = "http://localhost:8000"
     media_url_ttl_seconds: int = 3600
-    max_upload_mb: int = 15
+    max_upload_mb: int = 15  # per photo
+    # Inspection evidence: walkthrough videos are uploaded in chunks.
+    max_video_mb: int = 400
+    max_video_seconds: int = 300  # 5 minutes
+    upload_chunk_mb: int = 8
 
 
 @lru_cache

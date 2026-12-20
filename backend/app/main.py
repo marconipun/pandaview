@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, dashboard, health, inspections, photos, properties
+from app.routers import auth, dashboard, health, inspections, media, photos, properties
 
 
 def create_app() -> FastAPI:
@@ -14,6 +14,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        max_age=600,  # cache preflight checks, so chunked uploads don't send one per chunk
     )
     app.include_router(health.router)
     app.include_router(auth.router)
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
     app.include_router(inspections.router)
     app.include_router(dashboard.router)
     app.include_router(photos.router)
+    app.include_router(media.router)
     return app
 
 

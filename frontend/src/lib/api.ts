@@ -3,7 +3,7 @@
  * Adds the JSON headers and the bearer token, and turns error responses into ApiError.
  */
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 const TOKEN_KEY = 'pandaview.token'
 
 export class ApiError extends Error {

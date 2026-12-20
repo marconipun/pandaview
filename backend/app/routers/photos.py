@@ -1,6 +1,9 @@
 from typing import Annotated
 
+import mimetypes
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -18,6 +21,8 @@ router = APIRouter(tags=["photos"])
 
 manager = require_roles(Role.manager)
 MAX_FILES_PER_UPLOAD = 20
+MEDIA_TYPES = {".jpg": "image/jpeg", ".mp4": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm"}
+# iPhone .mov files are MP4-compatible; browsers play them when served as video/mp4.
 
 
 def _get_photo(db: Session, user: User, photo_id: int, *, write: bool) -> Photo:
@@ -107,18 +112,22 @@ def delete_photo(photo_id: int, user: User = Depends(manager), db: Session = Dep
 
 @router.get("/media/{key:path}", include_in_schema=False)
 def serve_media(key: str, exp: int = Query(...), sig: str = Query(...)) -> Response:
-    """Serve a locally stored file to anyone holding a valid, unexpired signed link."""
+    """Serve a locally stored file to anyone holding a valid, unexpired signed link.
+
+    Supports Range requests, so videos can be played and seeked in the browser.
+    """
     storage = get_storage()
     if not isinstance(storage, LocalStorage) or not verify_signature(key, exp, sig):
         raise NOT_FOUND
     try:
-        if not storage.exists(key):
-            raise NOT_FOUND
-        data = storage.read(key)
+        path = storage.path_of(key)
     except ValueError:
         raise NOT_FOUND from None
-    return Response(
-        content=data,
-        media_type="image/jpeg",
+    if not path.is_file():
+        raise NOT_FOUND
+    media_type = MEDIA_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return FileResponse(
+        path,
+        media_type=media_type,
         headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
     )

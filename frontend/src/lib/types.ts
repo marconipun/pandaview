@@ -68,6 +68,31 @@ export interface Photo {
   thumb_url: string
 }
 
+export type MediaKind = 'photo' | 'video'
+
+/** Evidence captured during an inspection. */
+export interface Media {
+  id: number
+  kind: MediaKind
+  room_id: number | null
+  width: number | null
+  height: number | null
+  duration_s: number | null
+  size_bytes: number
+  content_type: string
+  original_name: string | null
+  created_at: string
+  /** Short-lived signed links: the photo or video, and a thumbnail / poster frame. */
+  url: string
+  thumb_url: string
+}
+
+export interface UploadLimits {
+  max_photo_mb: number
+  max_video_mb: number
+  max_video_seconds: number
+}
+
 export interface Inspection {
   id: number
   property_id: number
@@ -105,6 +130,8 @@ export interface PropertyDetail extends PropertySummary {
 export interface InspectionDetail extends Inspection {
   property: PropertySummary
   rooms: Room[]
+  media: Media[]
+  limits: UploadLimits
 }
 
 export interface DashboardStats {

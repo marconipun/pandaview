@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, func
+from sqlalchemy import BigInteger, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -24,6 +24,16 @@ class InspectionType(str, enum.Enum):
     check_out = "check_out"
     mid_term = "mid_term"
     general = "general"
+
+
+class MediaKind(str, enum.Enum):
+    photo = "photo"
+    video = "video"
+
+
+class MediaStatus(str, enum.Enum):
+    uploading = "uploading"  # chunks still arriving
+    ready = "ready"
 
 
 class InspectionStatus(str, enum.Enum):
@@ -86,6 +96,9 @@ class Inspection(Base):
     )
 
     property: Mapped[Property] = relationship(back_populates="inspections")
+    media: Mapped[list["Media"]] = relationship(
+        back_populates="inspection", cascade="all, delete-orphan", order_by="[Media.created_at, Media.id]"
+    )
 
 
 class Photo(Base):
@@ -108,3 +121,32 @@ class Photo(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     property: Mapped[Property] = relationship(back_populates="photos")
+
+
+class Media(Base):
+    """Evidence captured during an inspection: a photo or a walkthrough video.
+
+    Uploads arrive in chunks; the row exists with status "uploading" until the file is
+    complete and checked. room_id is the manager's tag (M3) or the AI's allocation (M4).
+    """
+
+    __tablename__ = "media"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    inspection_id: Mapped[int] = mapped_column(ForeignKey("inspections.id", ondelete="CASCADE"), index=True)
+    room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id", ondelete="SET NULL"), index=True, default=None)
+    kind: Mapped[MediaKind] = mapped_column(Enum(MediaKind, name="media_kind"))
+    status: Mapped[MediaStatus] = mapped_column(Enum(MediaStatus, name="media_status"), default=MediaStatus.uploading)
+    # Photo: the re-encoded JPEG. Video: the original file. Thumb: small JPEG (photo) or poster frame (video).
+    storage_key: Mapped[str | None] = mapped_column(String(255), default=None)
+    thumb_key: Mapped[str | None] = mapped_column(String(255), default=None)
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    width: Mapped[int | None] = mapped_column(Integer, default=None)
+    height: Mapped[int | None] = mapped_column(Integer, default=None)
+    duration_s: Mapped[float | None] = mapped_column(Float, default=None)
+    original_name: Mapped[str | None] = mapped_column(String(255), default=None)
+    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    inspection: Mapped[Inspection] = relationship(back_populates="media")

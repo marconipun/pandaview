@@ -39,6 +39,13 @@ DEMO_PROPERTIES = [
             ("Bedroom 2", "bedroom"),
         ],
         "inspections": [("check_in", "completed")],
+        # Evidence for the completed check-in: (file in app/demo_assets, room name or None = not sorted yet).
+        "evidence": [
+            ("flat-walkthrough.mp4", None),
+            ("flat-living-room.jpg", "Living room"),
+            ("flat-kitchen.jpg", "Kitchen"),
+            ("flat-bedroom-1.jpg", "Bedroom 1"),
+        ],
         # (file in app/demo_assets, room name or None for the whole property); the first is the cover.
         "photos": [
             ("flat-exterior.jpg", None),

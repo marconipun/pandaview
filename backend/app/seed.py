@@ -3,6 +3,8 @@
 Run from backend/:  python -m app.seed
 """
 
+import shutil
+import tempfile
 from pathlib import Path
 
 from sqlalchemy import select
@@ -11,7 +13,19 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.demo import DEMO_PASSWORD, DEMO_PROPERTIES, DEMO_USERS
 from app.images import process_image
-from app.models import Inspection, InspectionStatus, InspectionType, Photo, Property, Room, RoomKind, User
+from app.media import kind_for, store_evidence
+from app.models import (
+    Inspection,
+    InspectionStatus,
+    InspectionType,
+    Media,
+    MediaStatus,
+    Photo,
+    Property,
+    Room,
+    RoomKind,
+    User,
+)
 from app.photos import store_photo
 from app.security import hash_password
 
@@ -77,11 +91,49 @@ def seed_demo_photos(db: Session) -> int:
     return added
 
 
+def seed_demo_evidence(db: Session) -> int:
+    """Add sample evidence (a walkthrough video and photos) to demo inspections that have none."""
+    manager = db.scalar(select(User).where(User.email == "manager@pandaview.demo"))
+    if manager is None:
+        return 0
+    added = 0
+    for data in DEMO_PROPERTIES:
+        if not data.get("evidence"):
+            continue
+        prop = db.scalar(select(Property).where(Property.manager_id == manager.id, Property.name == data["name"]))
+        insp = prop.inspections[-1] if prop and prop.inspections else None  # the first (oldest) inspection
+        if insp is None or db.scalar(select(Media.id).where(Media.inspection_id == insp.id).limit(1)):
+            continue
+        rooms = {r.name: r.id for r in prop.rooms}
+        for file, room_name in data["evidence"]:
+            src = DEMO_ASSETS / file
+            m = Media(
+                inspection_id=insp.id,
+                room_id=rooms.get(room_name),
+                kind=kind_for(file, ""),
+                status=MediaStatus.uploading,
+                content_type="",
+                size_bytes=src.stat().st_size,
+                original_name=file,
+                uploaded_by=manager.id,
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                copy = Path(tmp) / file
+                shutil.copyfile(src, copy)
+                store_evidence(m, copy)
+            db.add(m)
+            added += 1
+    db.commit()
+    return added
+
+
 if __name__ == "__main__":
     with SessionLocal() as session:
         n = seed_demo_users(session)
         p = seed_demo_properties(session)
         ph = seed_demo_photos(session)
+        ev = seed_demo_evidence(session)
     print(f"Demo users ready ({n} created). Password for all: {DEMO_PASSWORD}")
     print(f"Demo properties: {p} created" if p else "Demo properties: already present")
     print(f"Demo photos: {ph} added" if ph else "Demo photos: already present")
+    print(f"Demo evidence: {ev} files added" if ev else "Demo evidence: already present")

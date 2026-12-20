@@ -25,7 +25,7 @@ result becomes a shareable, signable report and trade-quote requests.
 | Role | Can |
 |---|---|
 | Property manager | Create properties/rooms, run inspections, upload media, correct allocations, edit findings, generate and share/revoke reports, raise quote requests, compare and accept quotes |
-| Landlord / viewer | Read properties they are linked to, their inspections and reports; acknowledge/sign reports |
+| Landlord / viewer | Read properties they are linked to, their inspections and reports; acknowledge/sign reports; see quotes for their properties and accept one (D-013) |
 | Tradesperson | See only quote requests sent to them; submit/update their own quote |
 
 Every API route checks role **and** ownership (e.g. manager must own the property) in the backend.
@@ -38,7 +38,9 @@ Every API route checks role **and** ownership (e.g. manager must own the propert
 5. Analysis drafts room-by-room findings: room, item/area, condition, severity, recommended action, evidence (photo or video timestamp).
 6. User reviews: edit, add manual, delete. Nothing is shared automatically.
 7. Generate report → print/PDF and a secure read-only share link. Recipient acknowledges/signs; owner can revoke.
-8. Turn a finding into a quote request → ≥2 tradespeople quote → manager compares, contacts, accepts one → finding status updates.
+8. Turn a finding into a quote request → ≥2 tradespeople quote → manager compares, contacts and may mark one "Recommended" →
+   the manager **or the linked landlord** accepts one (first wins; who accepted and when is recorded; other quotes are declined)
+   → finding status updates. With no landlord linked, only the manager can accept (D-013).
 
 ## Data model (draft)
 ```
@@ -57,7 +59,8 @@ share_links      id, report_id, token_hash, expires_at, revoked_at
 acknowledgements id, share_link_id, signer_name, signature_data, signed_at
 quote_requests   id, finding_id, created_by, status(open|awarded|closed), notes
 quote_invites    quote_request_id, trade_id
-quotes           id, quote_request_id, trade_id, amount, eta_days, message, status(submitted|accepted|rejected)
+quotes           id, quote_request_id, trade_id, amount, eta_days, message, status(submitted|accepted|rejected),
+                 is_recommended, accepted_by→users?, accepted_at?
 analysis_cache   id, content_hash, provider, model, prompt_version, result_json, created_at
 room_memory      id, property_id, room_id, summary_json, source_inspection_id, updated_at
 ```
