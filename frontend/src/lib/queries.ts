@@ -1,0 +1,140 @@
+/**
+ * Server data hooks (React Query). Pages call these instead of fetching directly,
+ * so loading, caching and refreshing after a change work the same everywhere.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { api, del, patch, post, put } from '@/lib/api'
+import type {
+  DashboardStats,
+  Inspection,
+  InspectionDetail,
+  InspectionStatus,
+  InspectionType,
+  Person,
+  PropertyDetail,
+  PropertyListItem,
+  Room,
+  RoomKind,
+} from '@/lib/types'
+
+export const keys = {
+  stats: ['dashboard-stats'] as const,
+  properties: ['properties'] as const,
+  property: (id: number) => ['properties', id] as const,
+  inspection: (id: number) => ['inspections', id] as const,
+  landlords: ['landlords'] as const,
+}
+
+// ---------- Reads ----------
+export const useDashboardStats = () => useQuery({ queryKey: keys.stats, queryFn: () => api<DashboardStats>('/dashboard/stats') })
+
+export const useProperties = (enabled = true) =>
+  useQuery({ queryKey: keys.properties, queryFn: () => api<PropertyListItem[]>('/properties'), enabled })
+
+export const useProperty = (id: number) =>
+  useQuery({ queryKey: keys.property(id), queryFn: () => api<PropertyDetail>(`/properties/${id}`) })
+
+export const useInspection = (id: number) =>
+  useQuery({ queryKey: keys.inspection(id), queryFn: () => api<InspectionDetail>(`/inspections/${id}`) })
+
+export const useLandlords = (enabled = true) =>
+  useQuery({ queryKey: keys.landlords, queryFn: () => api<Person[]>('/landlords'), enabled })
+
+// ---------- Changes ----------
+/** After any change, refresh properties, inspections and dashboard counts. */
+function useRefresh() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.properties })
+    qc.invalidateQueries({ queryKey: ['inspections'] })
+    qc.invalidateQueries({ queryKey: keys.stats })
+  }
+}
+
+export interface NewProperty {
+  name: string
+  address: string
+  landlord_id: number | null
+  /** Omit for the starter rooms. */
+  rooms?: { name: string; kind: RoomKind }[]
+}
+
+export function useCreateProperty() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (body: NewProperty) => post<PropertyDetail>('/properties', body), onSuccess })
+}
+
+export interface PropertyChanges {
+  name?: string
+  address?: string
+  landlord_id?: number | null
+  clear_landlord?: boolean
+}
+
+export function useUpdateProperty(id: number) {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (body: PropertyChanges) => patch<PropertyDetail>(`/properties/${id}`, body), onSuccess })
+}
+
+export function useDeleteProperty(id: number) {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: () => del(`/properties/${id}`), onSuccess })
+}
+
+export function useAddRoom(propertyId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (body: { name: string; kind: RoomKind }) => post<Room>(`/properties/${propertyId}/rooms`, body),
+    onSuccess,
+  })
+}
+
+export function useUpdateRoom() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number; name?: string; kind?: RoomKind }) => patch<Room>(`/rooms/${id}`, body),
+    onSuccess,
+  })
+}
+
+export function useDeleteRoom() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (id: number) => del(`/rooms/${id}`), onSuccess })
+}
+
+export function useReorderRooms(propertyId: number) {
+  const qc = useQueryClient()
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (roomIds: number[]) => put<Room[]>(`/properties/${propertyId}/rooms/order`, { room_ids: roomIds }),
+    // Move the rooms on screen straight away; the server confirms.
+    onMutate: (roomIds) => {
+      qc.setQueryData<PropertyDetail>(keys.property(propertyId), (old) =>
+        old ? { ...old, rooms: roomIds.map((id) => old.rooms.find((r) => r.id === id)!).filter(Boolean) } : old,
+      )
+    },
+    onSettled: refresh,
+  })
+}
+
+export function useStartInspection(propertyId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (type: InspectionType) => post<Inspection>(`/properties/${propertyId}/inspections`, { type }),
+    onSuccess,
+  })
+}
+
+export function useUpdateInspectionStatus(id: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (status: InspectionStatus) => patch<InspectionDetail>(`/inspections/${id}`, { status }),
+    onSuccess,
+  })
+}
+
+export function useDeleteInspection(id: number) {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: () => del(`/inspections/${id}`), onSuccess })
+}

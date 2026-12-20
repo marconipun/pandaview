@@ -54,7 +54,7 @@ sign reports; tradespeople see only quote requests addressed to them. Only manag
 **Why:** Keeps free-tier usage low now and paid usage low later. It needs no extra service, works with the mock provider so it is testable without API cost, and only human-approved data enters memory, so AI mistakes don't carry over.
 **When:** Interface and tables in M4; real savings from M10 (Gemini/Groq). Optional later: pgvector similarity search over past findings.
 
-## D-008 � Component-based frontend with shadcn/ui
+## D-008 — Component-based frontend with shadcn/ui
 **Date:** 2026-12-20
 **Decision:** Build the UI from components. Building blocks come from shadcn/ui (Radix-based, Nova preset), which copies
 each component's source into `src/components/ui/` as our own Tailwind file. Feature components sit in
@@ -63,9 +63,24 @@ each component's source into `src/components/ui/` as our own Tailwind file. Feat
 **Why:** Components are easy to edit because they are plain files in the repo. Accessibility (keyboard, screen readers)
 comes built in, it uses Tailwind as planned, and it adds no runtime library we can't change.
 
-## D-009 � SQLite for local development, Postgres (Supabase) when shared or deployed
+## D-009 — SQLite for local development, Postgres (Supabase) when shared or deployed
 **Date:** 2026-12-20
 **Decision:** `DATABASE_URL` defaults to a local SQLite file. The deployed app uses Supabase Postgres.
 Alembic migrations use batch mode so they run on both.
 **Why:** Anyone can clone and run the app with no database setup or keys. Tests use in-memory SQLite and run fast.
 **Watch out for:** differences between the two (e.g. enum types, case-sensitive text). Migrations should also be run against Postgres before deployment (M9).
+
+## D-010 — Other people's records return 404, not 403
+**Date:** 2026-12-20
+**Decision:** If a user asks for a property, room or inspection they may not see, the API answers 404 Not Found.
+403 is used only when the user can see the record but their role may not change it (e.g. a landlord editing a linked property),
+or when their role has no access to that area at all (tradespeople and properties).
+**Why:** A 403 would confirm that the id exists, which leaks information about other managers' portfolios. All checks live in
+`backend/app/access.py` so every route applies the same rule.
+
+## D-011 — React Query for server data in the frontend
+**Date:** 2026-12-20
+**Decision:** Pages read and change server data through hooks in `src/lib/queries.ts` built on TanStack React Query.
+**Alternatives:** `useEffect` + `fetch` in each page; Redux.
+**Why:** Loading and error states, caching, and refreshing lists after a change come for free and work the same on every page.
+Signing out clears the cache, so the next user never sees the previous user's data.

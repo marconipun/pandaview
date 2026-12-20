@@ -1,0 +1,149 @@
+import { ArrowDown, ArrowUp, Check, Pencil, Trash2, X } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/lib/errors'
+import { useDeleteRoom, useReorderRooms, useUpdateRoom } from '@/lib/queries'
+import { ROOM_KIND_LABELS, type Room } from '@/lib/types'
+
+import { RoomKindIcon } from './RoomKindIcon'
+import { RoomKindSelect } from './RoomKindSelect'
+
+interface RoomListProps {
+  propertyId: number
+  rooms: Room[]
+  /** Managers can edit; landlords see a read-only list. */
+  editable: boolean
+}
+
+export function RoomList({ propertyId, rooms, editable }: RoomListProps) {
+  const reorder = useReorderRooms(propertyId)
+
+  function move(index: number, delta: -1 | 1) {
+    const ids = rooms.map((r) => r.id)
+    const target = index + delta
+    ;[ids[index], ids[target]] = [ids[target], ids[index]]
+    reorder.mutate(ids, { onError: (err) => toast.error(errorMessage(err)) })
+  }
+
+  return (
+    <ol className="divide-y rounded-2xl border bg-card">
+      {rooms.map((room, i) => (
+        <RoomRow
+          key={room.id}
+          room={room}
+          editable={editable}
+          canMoveUp={i > 0}
+          canMoveDown={i < rooms.length - 1}
+          onMove={(d) => move(i, d)}
+        />
+      ))}
+    </ol>
+  )
+}
+
+interface RoomRowProps {
+  room: Room
+  editable: boolean
+  canMoveUp: boolean
+  canMoveDown: boolean
+  onMove: (delta: -1 | 1) => void
+}
+
+function RoomRow({ room, editable, canMoveUp, canMoveDown, onMove }: RoomRowProps) {
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(room.name)
+  const [kind, setKind] = useState(room.kind)
+  const update = useUpdateRoom()
+  const remove = useDeleteRoom()
+
+  function startEdit() {
+    setName(room.name)
+    setKind(room.kind)
+    setEditing(true)
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    try {
+      await update.mutateAsync({ id: room.id, name: name.trim(), kind })
+      setEditing(false)
+      toast.success('Room updated')
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
+
+  async function handleDelete() {
+    try {
+      await remove.mutateAsync(room.id)
+      toast.success(`${room.name} removed`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
+
+  if (editing) {
+    return (
+      <li className="p-3">
+        <form onSubmit={save} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input
+            autoFocus
+            required
+            maxLength={80}
+            aria-label="Room name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="sm:flex-1"
+          />
+          <RoomKindSelect value={kind} onChange={setKind} className="sm:w-48" />
+          <div className="flex gap-1">
+            <Button type="submit" size="icon" aria-label="Save room" disabled={update.isPending}>
+              <Check />
+            </Button>
+            <Button type="button" size="icon" variant="ghost" aria-label="Cancel" onClick={() => setEditing(false)}>
+              <X />
+            </Button>
+          </div>
+        </form>
+      </li>
+    )
+  }
+
+  return (
+    <li className="group flex items-center gap-3 px-3 py-2.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+        <RoomKindIcon kind={room.kind} className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{room.name}</p>
+        <p className="text-xs text-muted-foreground">{ROOM_KIND_LABELS[room.kind]}</p>
+      </div>
+      {editable && (
+        <div className="flex items-center gap-0.5 sm:opacity-60 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+          <Button size="icon-sm" variant="ghost" aria-label={`Move ${room.name} up`} disabled={!canMoveUp} onClick={() => onMove(-1)}>
+            <ArrowUp />
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label={`Move ${room.name} down`} disabled={!canMoveDown} onClick={() => onMove(1)}>
+            <ArrowDown />
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label={`Rename ${room.name}`} onClick={startEdit}>
+            <Pencil />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Delete ${room.name}`}
+            className="hover:bg-destructive/10 hover:text-destructive"
+            disabled={remove.isPending}
+            onClick={handleDelete}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      )}
+    </li>
+  )
+}

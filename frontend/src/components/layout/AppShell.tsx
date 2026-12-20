@@ -1,15 +1,22 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/Logo'
+import { MainNav } from '@/components/layout/MainNav'
 import { UserMenu } from '@/components/layout/UserMenu'
 
-/** Page frame for signed-in users: black top bar with logo and user menu. */
+/** Page frame for signed-in users: black top bar with logo, navigation and user menu. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-20 bg-ink">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Logo tone="light" />
+          <div className="flex min-w-0 items-center gap-2 sm:gap-6">
+            <Link to="/" aria-label="PandaView home" className="shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Logo tone="light" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
+            </Link>
+            <MainNav />
+          </div>
           <UserMenu />
         </div>
         {/* thin green accent line */}

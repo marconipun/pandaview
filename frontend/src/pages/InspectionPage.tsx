@@ -1,0 +1,162 @@
+import { ArrowRight, Camera, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { ErrorState } from '@/components/common/ErrorState'
+import { PageHeader } from '@/components/common/PageHeader'
+import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
+import { StatusStepper } from '@/components/inspections/StatusStepper'
+import { AppShell } from '@/components/layout/AppShell'
+import { RoomKindIcon } from '@/components/properties/RoomKindIcon'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/lib/auth'
+import { errorMessage } from '@/lib/errors'
+import { formatDate } from '@/lib/format'
+import { useDeleteInspection, useInspection, useUpdateInspectionStatus } from '@/lib/queries'
+import { INSPECTION_TYPE_LABELS, NEXT_STATUSES, ROOM_KIND_LABELS, type InspectionStatus } from '@/lib/types'
+
+const ACTION_LABELS: Partial<Record<InspectionStatus, string>> = {
+  in_progress: 'Start inspecting',
+  in_review: 'Send to review',
+  completed: 'Mark completed',
+}
+
+export function InspectionPage() {
+  const id = Number(useParams().id)
+  const { user } = useAuth()
+  const isManager = user?.role === 'manager'
+  const { data: insp, isPending, error, refetch } = useInspection(id)
+  const setStatus = useUpdateInspectionStatus(id)
+  const remove = useDeleteInspection(id)
+  const navigate = useNavigate()
+
+  if (isPending) {
+    return (
+      <AppShell>
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="mt-8 h-64 rounded-2xl" />
+      </AppShell>
+    )
+  }
+  if (error) {
+    return (
+      <AppShell>
+        <ErrorState error={error} onRetry={() => refetch()} />
+      </AppShell>
+    )
+  }
+
+  async function changeStatus(next: InspectionStatus) {
+    try {
+      await setStatus.mutateAsync(next)
+      toast.success(`Inspection ${next === 'completed' ? 'completed' : 'updated'}`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
+
+  const next = NEXT_STATUSES[insp.status]
+  const forward = next.find((s) => s !== 'in_progress' || insp.status === 'draft')
+  const back = insp.status === 'in_review' ? 'in_progress' : undefined
+
+  return (
+    <AppShell>
+      <PageHeader
+        back={{ to: `/properties/${insp.property.id}`, label: insp.property.name }}
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            {INSPECTION_TYPE_LABELS[insp.type]} inspection
+            <InspectionStatusBadge status={insp.status} />
+          </span>
+        }
+        title={insp.property.name}
+        description={`${insp.property.address} · started ${formatDate(insp.created_at)}`}
+        actions={
+          isManager && (
+            <>
+              {back && (
+                <Button variant="outline" disabled={setStatus.isPending} onClick={() => changeStatus(back)}>
+                  <RotateCcw />
+                  Back to in progress
+                </Button>
+              )}
+              {forward && (
+                <Button disabled={setStatus.isPending} onClick={() => changeStatus(forward)}>
+                  {ACTION_LABELS[forward]}
+                  <ArrowRight />
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
+
+      <div className="mt-8 rounded-2xl border bg-card p-5">
+        <StatusStepper status={insp.status} />
+      </div>
+
+      {/* Upload area arrives in M3 */}
+      <div className="relative mt-6 overflow-hidden rounded-2xl bg-ink p-6 text-ink-foreground sm:p-8">
+        <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-brand/25 blur-3xl" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
+              <Camera className="size-6" />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Upload walkthrough video and photos</h2>
+              <p className="text-sm text-white/60">
+                PandaView will sort them into rooms and draft findings for you to review.
+              </p>
+            </div>
+          </div>
+          <Button disabled className="bg-white/10 text-white">
+            <Upload />
+            Coming in M3
+          </Button>
+        </div>
+      </div>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-semibold">Rooms in this inspection</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {insp.rooms.map((r) => (
+            <div key={r.id} className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <RoomKindIcon kind={r.kind} className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{r.name}</p>
+                <p className="text-xs text-muted-foreground">{ROOM_KIND_LABELS[r.kind]}</p>
+              </div>
+              <span className="text-xs text-muted-foreground">0 photos</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {isManager && insp.status === 'draft' && (
+        <div className="mt-10">
+          <ConfirmDialog
+            title="Delete this draft inspection?"
+            description="Only drafts can be deleted. This can’t be undone."
+            confirmLabel="Delete draft"
+            trigger={
+              <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                <Trash2 />
+                Delete draft
+              </Button>
+            }
+            onConfirm={async () => {
+              await remove.mutateAsync()
+              toast.success('Draft deleted')
+              navigate(`/properties/${insp.property.id}`)
+            }}
+          />
+        </div>
+      )}
+    </AppShell>
+  )
+}

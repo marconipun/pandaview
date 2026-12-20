@@ -28,7 +28,7 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 cp .env.example .env              # then set JWT_SECRET
 alembic upgrade head              # create tables
-python -m app.seed                # create demo users
+python -m app.seed                # create demo users and sample properties
 uvicorn app.main:app --reload
 ```
 
@@ -40,15 +40,15 @@ cp .env.example .env.local
 npm run dev
 ```
 
-**Tests:** `cd backend && pytest` · **Frontend build check:** `cd frontend && npm run build`
+**Tests:** `cd backend && pytest` Â· **Frontend build check:** `cd frontend && npm run build`
 
 ## Frontend structure
 UI is built from components (see D-008):
 ```
-src/components/ui/         shadcn/ui building blocks (Button, Card, Input…), our own editable files
+src/components/ui/         shadcn/ui building blocks (Button, Card, Inputâ€¦), our own editable files
 src/components/<feature>/  feature components built from the blocks (auth/, layout/, dashboard/)
 src/pages/                 thin pages that combine components
-src/lib/                   API client, auth context, shared types
+src/lib/                   API client, auth context, React Query data hooks (queries.ts), shared types
 ```
 Add a new building block with `npx shadcn@latest add <name>` (for example `dialog`).
 

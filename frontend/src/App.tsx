@@ -1,27 +1,70 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { RequireAuth } from '@/components/layout/RequireAuth'
+import { Toaster } from '@/components/ui/sonner'
+import { ApiError } from '@/lib/api'
 import { AuthProvider } from '@/lib/auth'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { InspectionPage } from '@/pages/InspectionPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { PropertiesPage } from '@/pages/PropertiesPage'
+import { PropertyPage } from '@/pages/PropertyPage'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      // Don't retry "not found" / "not allowed"; retry once for network hiccups.
+      retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 1,
+    },
+  },
+})
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/"
-            element={
-              <RequireAuth>
-                <DashboardPage />
-              </RequireAuth>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/"
+              element={
+                <RequireAuth>
+                  <DashboardPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/properties"
+              element={
+                <RequireAuth roles={['manager', 'landlord']}>
+                  <PropertiesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/properties/:id"
+              element={
+                <RequireAuth roles={['manager', 'landlord']}>
+                  <PropertyPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/inspections/:id"
+              element={
+                <RequireAuth roles={['manager', 'landlord']}>
+                  <InspectionPage />
+                </RequireAuth>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+        <Toaster position="top-center" richColors={false} />
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }

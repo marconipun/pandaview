@@ -26,3 +26,111 @@ export const ROLE_LABELS: Record<Role, string> = {
   landlord: 'Landlord',
   trade: 'Tradesperson',
 }
+
+// ---------- Properties, rooms, inspections ----------
+export type RoomKind =
+  | 'kitchen'
+  | 'living'
+  | 'bedroom'
+  | 'bathroom'
+  | 'hallway'
+  | 'dining'
+  | 'utility'
+  | 'exterior'
+  | 'other'
+
+export type InspectionType = 'check_in' | 'check_out' | 'mid_term' | 'general'
+export type InspectionStatus = 'draft' | 'in_progress' | 'in_review' | 'completed'
+
+export interface Person {
+  id: number
+  name: string
+  email: string
+}
+
+export interface Room {
+  id: number
+  property_id: number
+  name: string
+  kind: RoomKind
+  sort_order: number
+}
+
+export interface Inspection {
+  id: number
+  property_id: number
+  type: InspectionType
+  status: InspectionStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface PropertySummary {
+  id: number
+  name: string
+  address: string
+}
+
+export interface PropertyListItem extends PropertySummary {
+  room_count: number
+  landlord: Person | null
+  latest_inspection: Inspection | null
+  open_inspections: number
+}
+
+export interface PropertyDetail extends PropertySummary {
+  manager: Person
+  landlord: Person | null
+  rooms: Room[]
+  inspections: Inspection[]
+  created_at: string
+}
+
+export interface InspectionDetail extends Inspection {
+  property: PropertySummary
+  rooms: Room[]
+}
+
+export interface DashboardStats {
+  properties: number
+  open_inspections: number
+  findings_to_review: number
+  quotes_waiting: number
+  reports_to_sign: number
+  quote_requests: number
+  quotes_sent: number
+}
+
+export const ROOM_KIND_LABELS: Record<RoomKind, string> = {
+  hallway: 'Hallway',
+  living: 'Living room',
+  kitchen: 'Kitchen',
+  dining: 'Dining room',
+  bedroom: 'Bedroom',
+  bathroom: 'Bathroom',
+  utility: 'Utility',
+  exterior: 'Exterior / garden',
+  other: 'Other',
+}
+
+export const INSPECTION_TYPE_LABELS: Record<InspectionType, string> = {
+  check_in: 'Check-in',
+  check_out: 'Check-out',
+  mid_term: 'Mid-term',
+  general: 'General',
+}
+
+export const INSPECTION_STATUS_LABELS: Record<InspectionStatus, string> = {
+  draft: 'Draft',
+  in_progress: 'In progress',
+  in_review: 'In review',
+  completed: 'Completed',
+}
+
+/** Allowed next statuses; mirrors TRANSITIONS in backend/app/routers/inspections.py. */
+export const NEXT_STATUSES: Record<InspectionStatus, InspectionStatus[]> = {
+  draft: ['in_progress'],
+  in_progress: ['in_review'],
+  in_review: ['in_progress', 'completed'],
+  completed: [],
+}

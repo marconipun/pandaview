@@ -22,3 +22,37 @@ DEMO_USERS = [
         "trade_type": "electrical",
     },
 ]
+
+
+# Sample properties for the demo manager. The first is linked to the demo landlord.
+DEMO_PROPERTIES = [
+    {
+        "name": "Flat 4, Riverside Court",
+        "address": "12 Riverside Court, Leeds LS1 4AB",
+        "landlord_email": "landlord@pandaview.demo",
+        "rooms": [
+            ("Hallway", "hallway"),
+            ("Living room", "living"),
+            ("Kitchen", "kitchen"),
+            ("Bathroom", "bathroom"),
+            ("Bedroom 1", "bedroom"),
+            ("Bedroom 2", "bedroom"),
+        ],
+        "inspections": [("check_in", "completed")],
+    },
+    {
+        "name": "27 Oak Lane",
+        "address": "27 Oak Lane, Harrogate HG2 0PL",
+        "landlord_email": None,
+        "rooms": [
+            ("Hallway", "hallway"),
+            ("Living room", "living"),
+            ("Kitchen", "kitchen"),
+            ("Dining room", "dining"),
+            ("Bathroom", "bathroom"),
+            ("Main bedroom", "bedroom"),
+            ("Garden", "exterior"),
+        ],
+        "inspections": [],
+    },
+]

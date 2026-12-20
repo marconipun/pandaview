@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.demo import DEMO_PASSWORD, DEMO_USERS
-from app.models import User
+from app.demo import DEMO_PASSWORD, DEMO_PROPERTIES, DEMO_USERS
+from app.models import Inspection, InspectionStatus, InspectionType, Property, Room, RoomKind, User
 from app.security import hash_password
 
 
@@ -28,7 +28,32 @@ def seed_demo_users(db: Session) -> int:
     return created
 
 
+def seed_demo_properties(db: Session) -> int:
+    """Give the demo manager sample properties, once. Skipped if they already have any."""
+    manager = db.scalar(select(User).where(User.email == "manager@pandaview.demo"))
+    if manager is None or db.scalar(select(Property.id).where(Property.manager_id == manager.id).limit(1)):
+        return 0
+    for data in DEMO_PROPERTIES:
+        landlord = db.scalar(select(User).where(User.email == data["landlord_email"])) if data["landlord_email"] else None
+        prop = Property(
+            name=data["name"],
+            address=data["address"],
+            manager_id=manager.id,
+            landlord_id=landlord.id if landlord else None,
+        )
+        prop.rooms = [Room(name=n, kind=RoomKind(k), sort_order=i) for i, (n, k) in enumerate(data["rooms"])]
+        prop.inspections = [
+            Inspection(type=InspectionType(t), status=InspectionStatus(s), created_by=manager.id)
+            for t, s in data["inspections"]
+        ]
+        db.add(prop)
+    db.commit()
+    return len(DEMO_PROPERTIES)
+
+
 if __name__ == "__main__":
     with SessionLocal() as session:
         n = seed_demo_users(session)
+        p = seed_demo_properties(session)
     print(f"Demo users ready ({n} created). Password for all: {DEMO_PASSWORD}")
+    print(f"Demo properties: {p} created" if p else "Demo properties: already present")

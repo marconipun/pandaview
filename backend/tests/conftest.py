@@ -1,4 +1,8 @@
-"""Test fixtures: a fresh in-memory SQLite database per test, seeded with demo users."""
+"""Test fixtures: a fresh in-memory SQLite database per test, seeded with demo users.
+
+Each API request gets its own session (like in production), so tests can't pass
+because of objects cached in a shared session.
+"""
 
 from collections.abc import Iterator
 
@@ -9,26 +13,44 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
-from app.db import Base, get_db
+from app.db import Base, enable_sqlite_foreign_keys, get_db
 from app.main import create_app
+from app.models import Role, User
+from app.security import hash_password
 from app.seed import seed_demo_users
 
 
 @pytest.fixture
-def db() -> Iterator[Session]:
+def session_factory() -> Iterator[sessionmaker[Session]]:
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    enable_sqlite_foreign_keys(engine)
     Base.metadata.create_all(engine)
-    TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-    with TestingSession() as session:
-        seed_demo_users(session)
-        yield session
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as s:
+        seed_demo_users(s)
+        # A second manager, to prove managers can't see each other's properties.
+        s.add(User(email="other.manager@pandaview.demo", name="Olga Other", role=Role.manager,
+                   password_hash=hash_password("demo1234")))
+        s.commit()
+    yield factory
     engine.dispose()
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
+def db(session_factory: sessionmaker[Session]) -> Iterator[Session]:
+    with session_factory() as s:
+        yield s
+
+
+@pytest.fixture
+def client(session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
     app = create_app()
-    app.dependency_overrides[get_db] = lambda: db
+
+    def override_get_db() -> Iterator[Session]:
+        with session_factory() as s:
+            yield s
+
+    app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
         yield c
 
@@ -41,3 +63,23 @@ def login(client: TestClient, email: str, password: str = "demo1234") -> str:
 
 def auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def manager(client: TestClient) -> dict[str, str]:
+    return auth(login(client, "manager@pandaview.demo"))
+
+
+@pytest.fixture
+def other_manager(client: TestClient) -> dict[str, str]:
+    return auth(login(client, "other.manager@pandaview.demo"))
+
+
+@pytest.fixture
+def landlord(client: TestClient) -> dict[str, str]:
+    return auth(login(client, "landlord@pandaview.demo"))
+
+
+@pytest.fixture
+def trade(client: TestClient) -> dict[str, str]:
+    return auth(login(client, "plumber@pandaview.demo"))

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { api, tokenStore } from '@/lib/api'
@@ -14,6 +15,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => tokenStore.get() !== null)
 
@@ -31,15 +33,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
+    queryClient.clear()
     tokenStore.set(res.access_token)
     setUser(res.user)
     return res.user
-  }, [])
+  }, [queryClient])
 
   const logout = useCallback(() => {
     tokenStore.clear()
+    queryClient.clear()
     setUser(null)
-  }, [])
+  }, [queryClient])
 
   const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
