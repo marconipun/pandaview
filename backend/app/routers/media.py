@@ -10,17 +10,29 @@ import shutil
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.access import NOT_FOUND, get_inspection
+from app.access import NOT_FOUND, analysis_running, get_inspection
 from app.config import get_settings
 from app.db import get_db
 from app.deps import require_roles
 from app.images import InvalidImage
 from app.media import delete_media_files, incoming_dir, kind_for, media_out, store_evidence, video_type
-from app.models import Inspection, InspectionStatus, Media, MediaKind, MediaStatus, Role, Room, RoomSource, User
-from app.schemas.property import MediaOut, MediaUpdate, UploadSession, UploadStart
+from app.models import (
+    Finding,
+    FindingSource,
+    Inspection,
+    InspectionStatus,
+    Media,
+    MediaKind,
+    MediaStatus,
+    Role,
+    Room,
+    RoomSource,
+    User,
+)
+from app.schemas.property import MediaOut, MediaUpdate, RoomAssignment, UploadSession, UploadStart
 from app.videos import InvalidVideo
 
 router = APIRouter(tags=["media"])
@@ -44,6 +56,23 @@ def _check_room(db: Session, insp: Inspection, room_id: int | None) -> None:
         room = db.get(Room, room_id)
         if room is None or room.property_id != insp.property_id:
             raise _unprocessable("Room is not in this property")
+
+
+def _ensure_not_running(db: Session, insp: Inspection) -> None:
+    """A running analysis is writing rooms too; waiting keeps the manager's choice from being lost."""
+    if analysis_running(db, insp.id):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Wait for the analysis to finish first")
+
+
+def _set_room(db: Session, items: list[Media], room_id: int | None) -> None:
+    """Record the manager's choice (the AI never changes it); AI findings follow their evidence."""
+    for m in items:
+        m.room_id, m.room_source, m.room_confidence = room_id, RoomSource.human, 1.0
+    db.execute(
+        update(Finding)
+        .where(Finding.evidence_media_id.in_([m.id for m in items]), Finding.source == FindingSource.ai)
+        .values(room_id=room_id)
+    )
 
 
 def _get_media(db: Session, user: User, media_id: int, *, uploading: bool | None = None) -> Media:
@@ -181,16 +210,36 @@ def update_media(
 ) -> MediaOut:
     """Set the room a photo, frame or video shows. The manager's choice always beats the AI's."""
     m = _get_media(db, user, media_id, uploading=False)
+    _ensure_not_running(db, m.inspection)
     _check_room(db, m.inspection, body.room_id)
-    m.room_id = body.room_id
-    # Clearing the room hands the file back to the AI; choosing one fixes it.
-    m.room_source = RoomSource.human if body.room_id is not None else None
-    m.room_confidence = 1.0 if body.room_id is not None else None
-    if body.room_id is None:
-        m.analysed_at = None
+    _set_room(db, [m], body.room_id)
     db.commit()
     db.refresh(m)
     return media_out(m)
+
+
+@router.post("/inspections/{inspection_id}/media/rooms", status_code=status.HTTP_204_NO_CONTENT)
+def assign_rooms(
+    inspection_id: int, body: RoomAssignment, user: User = Depends(manager), db: Session = Depends(get_db)
+) -> Response:
+    """Move several photos/frames to a room, or confirm the rooms they are in. All or nothing."""
+    insp = get_inspection(db, user, inspection_id, write=True)
+    _ensure_open(insp)
+    _ensure_not_running(db, insp)
+    wanted = set(body.media_ids)
+    items = [m for m in insp.media if m.id in wanted and m.status == MediaStatus.ready]
+    if len(items) != len(wanted):
+        raise NOT_FOUND
+    if body.confirm:
+        if any(m.room_source is None for m in items):
+            raise _unprocessable("Some of these haven't been sorted into a room yet")
+        for m in items:
+            _set_room(db, [m], m.room_id)
+    else:
+        _check_room(db, insp, body.room_id)
+        _set_room(db, items, body.room_id)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/inspection-media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)

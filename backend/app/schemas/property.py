@@ -104,7 +104,15 @@ class UploadSession(BaseModel):
 
 
 class MediaUpdate(BaseModel):
-    room_id: int | None
+    room_id: int | None  # None = the whole property (not one room)
+
+
+class RoomAssignment(BaseModel):
+    """Correct or confirm several photos/frames at once."""
+
+    media_ids: list[int] = Field(min_length=1, max_length=1000)
+    room_id: int | None = None  # None = the whole property
+    confirm: bool = False  # True = keep each item's current room and mark it as checked
 
 
 class UploadLimits(BaseModel):

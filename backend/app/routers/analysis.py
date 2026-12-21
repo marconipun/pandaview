@@ -1,10 +1,9 @@
 """Start an analysis of an inspection's evidence; progress and results come back on the inspection."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.access import get_inspection
+from app.access import analysis_running, get_inspection
 from app.analysis.cache import get_provider
 from app.db import get_db
 from app.deps import require_roles
@@ -23,12 +22,7 @@ def start_analysis(inspection_id: int, user: User = Depends(manager), db: Sessio
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This inspection is completed and locked")
     if not any(m.status == MediaStatus.ready and m.kind != MediaKind.frame for m in insp.media):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload photos or a video first")
-    active = db.scalar(
-        select(AnalysisJob).where(
-            AnalysisJob.inspection_id == insp.id, AnalysisJob.status.in_([JobStatus.queued, JobStatus.processing])
-        )
-    )
-    if active:
+    if analysis_running(db, insp.id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An analysis is already running")
     if insp.status == InspectionStatus.draft:
         insp.status = InspectionStatus.in_progress

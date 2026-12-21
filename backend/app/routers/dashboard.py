@@ -26,6 +26,8 @@ def stats(user: User = Depends(get_current_user), db: Session = Depends(get_db))
         )
         or 0
     )
+    if user.role == Role.landlord:  # draft findings are for the manager only
+        return DashboardStats(properties=properties, open_inspections=open_inspections)
     open_insp = select(Inspection.id).where(Inspection.property_id.in_(prop_ids), Inspection.status.in_(OPEN))
     findings = (
         db.scalar(

@@ -205,8 +205,88 @@ def test_start_rules(client, manager, landlord):
     again = client.post(f"/inspections/{insp['id']}/analysis", headers=manager)
     assert again.status_code == 409 and "already running" in again.json()["detail"]
     run_pending_for(client)
-    # The landlord can see the results, read-only.
-    assert detail(client, landlord, insp["id"])["analysis"]["status"] == "ready"
+
+
+def test_landlord_sees_ai_results_only_after_completion(client, manager, landlord):
+    landlord_id = client.get("/landlords", headers=manager).json()[0]["id"]
+    _, insp = setup_inspection(client, manager, landlord_id=landlord_id)
+    for c in ("red", "green", "blue", "yellow", "purple", "orange"):
+        upload(client, manager, insp["id"], f"{c}.jpg", picture(c), "image/jpeg")
+    upload(client, manager, insp["id"], "walk.mp4", make_video(3), "video/mp4")
+    analyse(client, manager, insp["id"])
+    run_pending_for(client)
+    assert detail(client, manager, insp["id"])["findings"]
+
+    def move(status):
+        return client.patch(f"/inspections/{insp['id']}", json={"status": status}, headers=manager)
+
+    for status in (None, "in_review"):  # in progress, then in review
+        if status:
+            assert move(status).status_code == 200
+        d = detail(client, landlord, insp["id"])
+        assert (d["findings"], d["analysis"], d["unanalysed"]) == ([], None, 0)
+        assert len(d["media"]) == 7  # the evidence itself, without frames or room guesses
+        assert all(m["kind"] != "frame" and m["room_source"] is None and m["room_id"] is None for m in d["media"])
+        assert client.get("/dashboard/stats", headers=landlord).json()["findings_to_review"] == 0
+    assert move("completed").status_code == 200
+    d = detail(client, landlord, insp["id"])
+    assert d["findings"] and d["analysis"]["status"] == "ready"
+
+
+def test_nothing_changes_under_a_running_analysis(client, manager):
+    _, insp = setup_inspection(client, manager)
+    m = upload(client, manager, insp["id"], "a.jpg", picture("red"), "image/jpeg").json()
+    analyse(client, manager, insp["id"])
+    url = f"/inspections/{insp['id']}"
+    assert client.patch(url, json={"status": "in_review"}, headers=manager).status_code == 200
+    assert client.patch(url, json={"status": "completed"}, headers=manager).status_code == 409
+    assert client.patch(f"/inspection-media/{m['id']}", json={"room_id": None}, headers=manager).status_code == 409
+    body = {"media_ids": [m["id"]], "confirm": True}
+    assert client.post(f"{url}/media/rooms", json=body, headers=manager).status_code == 409
+
+
+def test_bulk_move_and_confirm(client, manager, other_manager, landlord):
+    landlord_id = client.get("/landlords", headers=manager).json()[0]["id"]
+    prop, insp = setup_inspection(client, manager, landlord_id=landlord_id)
+    colours = ("red", "green", "blue", "yellow", "purple", "orange")
+    ids = [upload(client, manager, insp["id"], f"{c}.jpg", picture(c), "image/jpeg").json()["id"] for c in colours]
+    url = f"/inspections/{insp['id']}/media/rooms"
+    assert client.post(url, json={"media_ids": ids, "confirm": True}, headers=manager).status_code == 422  # not sorted
+    analyse(client, manager, insp["id"])
+    run_pending_for(client)
+    before = {m["id"]: m["room_id"] for m in detail(client, manager, insp["id"])["media"]}
+
+    # Confirm two (rooms unchanged), move two to the hallway, one to the whole property.
+    hallway = prop["rooms"][0]["id"]
+    for body in ({"media_ids": ids[:2], "confirm": True}, {"media_ids": ids[2:4], "room_id": hallway},
+                 {"media_ids": ids[4:5], "room_id": None}):
+        assert client.post(url, json=body, headers=manager).status_code == 204
+    expected = {ids[0]: before[ids[0]], ids[1]: before[ids[1]], ids[2]: hallway, ids[3]: hallway, ids[4]: None}
+
+    # New files and a re-run don't touch any of them.
+    upload(client, manager, insp["id"], "new.jpg", picture("pink"), "image/jpeg")
+    analyse(client, manager, insp["id"])
+    run_pending_for(client)
+    d = detail(client, manager, insp["id"])
+    after = {m["id"]: m for m in d["media"]}
+    for mid, room in expected.items():
+        assert (after[mid]["room_id"], after[mid]["room_source"], after[mid]["room_confidence"]) == (room, "human", 1.0)
+    assert after[ids[5]]["room_source"] == "ai"
+    # Findings are in the same room as their evidence.
+    assert d["findings"] and all(f["room_id"] == after[f["evidence_media_id"]]["room_id"] for f in d["findings"])
+
+    # Only the manager of this inspection, only its files, only its rooms.
+    other_prop, other = setup_inspection(client, manager)
+    foreign = upload(client, manager, other["id"], "x.jpg", picture("red"), "image/jpeg").json()["id"]
+    ok = {"media_ids": ids[:1], "room_id": hallway}
+    assert client.post(url, json=ok, headers=landlord).status_code == 403
+    assert client.post(url, json=ok, headers=other_manager).status_code == 404
+    assert client.post(url, json={"media_ids": [ids[0], foreign], "room_id": hallway}, headers=manager).status_code == 404
+    wrong_room = {"media_ids": ids[:1], "room_id": other_prop["rooms"][0]["id"]}
+    assert client.post(url, json=wrong_room, headers=manager).status_code == 422
+    for s in ("in_review", "completed"):
+        client.patch(f"/inspections/{insp['id']}", json={"status": s}, headers=manager)
+    assert client.post(url, json=ok, headers=manager).status_code == 409
 
 
 def test_manager_correction_sticks(client, manager):

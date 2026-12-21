@@ -12,7 +12,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.models import Inspection, Property, Role, Room, User
+from app.models import AnalysisJob, Inspection, JobStatus, Property, Role, Room, User
 
 NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
 
@@ -60,3 +60,9 @@ def get_inspection(db: Session, user: User, inspection_id: int, *, write: bool =
         raise NOT_FOUND
     get_property(db, user, insp.property_id, write=write)
     return insp
+
+
+def analysis_running(db: Session, inspection_id: int) -> bool:
+    active = [JobStatus.queued, JobStatus.processing]
+    q = select(AnalysisJob.id).where(AnalysisJob.inspection_id == inspection_id, AnalysisJob.status.in_(active))
+    return db.scalar(q.limit(1)) is not None
