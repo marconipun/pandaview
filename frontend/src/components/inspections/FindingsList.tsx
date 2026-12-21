@@ -48,7 +48,7 @@ export function FindingsList({ inspectionId, findings, media, rooms, editable }:
       {groups.map((g) => (
         <div key={g.key}>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            {g.room && <RoomKindIcon kind={g.room.kind} className="size-4 text-brand" />}
+            {g.room && <RoomKindIcon kind={g.room.kind} className="size-4 text-brand-strong" />}
             {g.room?.name ?? WHOLE_PROPERTY}
             <span className="font-normal text-muted-foreground">· {g.items.length}</span>
           </h3>
@@ -150,7 +150,7 @@ function Origin({ finding: f, editable }: { finding: Finding; editable: boolean 
           ? `AI draft${sure} · needs your review`
           : `Found by AI${sure}`
   return (
-    <p className={cn('mt-1 inline-flex items-center gap-1 text-[11px]', byPerson ? 'text-brand' : 'text-muted-foreground')}>
+    <p className={cn('mt-1 inline-flex items-center gap-1 text-[11px]', byPerson ? 'text-brand-strong' : 'text-muted-foreground')}>
       <Icon className="size-3 shrink-0" />
       {label}
     </p>

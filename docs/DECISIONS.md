@@ -180,3 +180,11 @@ invented customers, reviews or prices. There is no registration button.
 frontend means one deployment and one design. Invented reviews or numbers on a real company's site would mislead people.
 **Trade-off:** a page rendered in the browser is weaker for search engines than a static site; it can move to its own
 site later. Registration waits until it is decided who may sign up (D-015: managers add their own people).
+
+## D-019 — Brand: the real logo, with navy, lime and white
+**Date:** 2026-12-21
+**Decision:** The PandaView logo replaces the placeholder panda-in-a-house mark. It is redrawn as a vector in
+`components/brand/Logo.tsx` and `public/favicon.svg`, without the glow around the eye. The theme in `index.css` follows it:
+navy `#1b2330`, lime `#a9cf2c`, white. This replaces the earlier green, white and black theme.
+**Rule:** lime (`brand`) is for fills and for text on navy. Text and icons on white use the darker `brand-strong`,
+because the logo lime is too pale to read there. Text on lime is navy.

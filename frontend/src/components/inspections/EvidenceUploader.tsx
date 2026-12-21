@@ -234,7 +234,7 @@ function UploadRow({ item, roomName, onCancel, onRetry, onDismiss }: UploadRowPr
       <span
         className={cn(
           'flex size-9 shrink-0 items-center justify-center rounded-lg',
-          item.status === 'failed' ? 'bg-destructive/10 text-destructive' : 'bg-brand-soft text-brand',
+          item.status === 'failed' ? 'bg-destructive/10 text-destructive' : 'bg-brand-soft text-brand-strong',
         )}
       >
         <Icon className="size-4" />
@@ -262,7 +262,7 @@ function UploadRow({ item, roomName, onCancel, onRetry, onDismiss }: UploadRowPr
             </div>
             <span className="flex w-28 shrink-0 items-center justify-end gap-1 text-xs text-muted-foreground">
               {item.status === 'checking' && <Loader2 className="size-3 animate-spin" />}
-              {item.status === 'done' && <CheckCircle2 className="size-3.5 text-brand" />}
+              {item.status === 'done' && <CheckCircle2 className="size-3.5 text-brand-strong" />}
               {label[item.status]}
             </span>
           </div>

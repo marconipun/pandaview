@@ -1,9 +1,9 @@
-import { ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/Logo'
-import { NAV, QUESTIONS, ROLES, STEPS } from '@/components/marketing/content'
+import { NAV, PILOT, QUESTIONS, ROLES, STEPS } from '@/components/marketing/content'
 import { SampleInspection } from '@/components/marketing/SampleInspection'
 import { Button } from '@/components/ui/button'
 
@@ -55,7 +55,7 @@ export function LandingPage() {
           <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
               <li key={s.title} className="border-t-2 border-ink pt-4">
-                <span className="font-heading text-3xl font-bold text-brand">{i + 1}</span>
+                <span className="font-heading text-3xl font-bold text-brand-strong">{i + 1}</span>
                 <h3 className="mt-3 text-lg font-semibold">{s.title}</h3>
                 <p className="mt-1.5 text-muted-foreground">{s.text}</p>
                 {s.soon && <Soon className="mt-3 block" />}
@@ -75,7 +75,7 @@ export function LandingPage() {
                   <ul className="mt-5 space-y-2.5 text-sm">
                     {r.points.map((p, i) => (
                       <li key={p} className="flex gap-2.5">
-                        <Check className="mt-0.5 size-4 shrink-0 text-brand" />
+                        <Check className="mt-0.5 size-4 shrink-0 text-brand-strong" />
                         <span>
                           {p}
                           {r.soonPoint === i && <Soon className="mt-1 block" />}
@@ -88,6 +88,34 @@ export function LandingPage() {
             </div>
           </Section>
         </div>
+
+        <section id="pilot" className="scroll-mt-16 bg-brand text-brand-foreground">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:gap-20 lg:py-20">
+            <div>
+              <h2 className="text-3xl font-bold sm:text-4xl">{PILOT.title}</h2>
+              <p className="mt-4 max-w-xl text-lg">{PILOT.text}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button asChild className="h-11 bg-ink px-5 text-base text-white hover:bg-ink/85">
+                  <a href={PILOT.url} target="_blank" rel="noreferrer">
+                    Tell us about your work
+                    <ArrowUpRight />
+                  </a>
+                </Button>
+                <span className="text-sm">{PILOT.partners}</span>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold">{PILOT.topicsTitle}</h3>
+              <ul className="mt-3 divide-y divide-ink/20 border-y border-ink/20">
+                {PILOT.topics.map((t) => (
+                  <li key={t} className="py-3.5">
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
         <Section id="questions" title="Questions">
           <div className="max-w-3xl divide-y border-y">

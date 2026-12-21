@@ -127,11 +127,11 @@ export function PropertyPage() {
         description={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4 text-brand" />
+              <MapPin className="size-4 text-brand-strong" />
               {property.address}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <UserRound className="size-4 text-brand" />
+              <UserRound className="size-4 text-brand-strong" />
               {property.landlord ? `Landlord: ${property.landlord.name}` : 'No landlord linked'}
             </span>
           </span>

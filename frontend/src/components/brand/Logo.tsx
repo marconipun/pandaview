@@ -1,21 +1,22 @@
 import { cn } from '@/lib/utils'
 
-/** Panda-in-a-house mark. Black tile, green roof, white panda face. */
-export function LogoMark({ className }: { className?: string }) {
+/**
+ * The PandaView mark, redrawn from the logo artwork: a white double "P" with a lime ear and eye on navy.
+ * With tile={false} it is cropped close, for navy backgrounds. public/favicon.svg is the same drawing; change both together.
+ */
+export function LogoMark({ className, tile = true }: { className?: string; tile?: boolean }) {
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" className={cn('size-9 shrink-0', className)}>
-      <rect width="40" height="40" rx="10" className="fill-ink" />
-      {/* roof */}
-      <path d="M8 19 20 9l12 10" fill="none" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="stroke-brand" />
-      {/* ears */}
-      <circle cx="13.6" cy="20" r="2.6" className="fill-white" />
-      <circle cx="26.4" cy="20" r="2.6" className="fill-white" />
-      {/* face */}
-      <ellipse cx="20" cy="25.5" rx="8.2" ry="7" className="fill-white" />
-      {/* eye patches */}
-      <ellipse cx="16.8" cy="24.6" rx="2" ry="2.5" transform="rotate(-25 16.8 24.6)" className="fill-ink" />
-      <ellipse cx="23.2" cy="24.6" rx="2" ry="2.5" transform="rotate(25 23.2 24.6)" className="fill-ink" />
-      <circle cx="20" cy="28.6" r="1.1" className="fill-ink" />
+    <svg viewBox={tile ? '0 0 1280 1280' : '134 131 1020 1020'} aria-hidden="true" className={cn('size-9 shrink-0', className)}>
+      {tile && <rect width="1280" height="1280" rx="280" className="fill-ink" />}
+      {/* ear, tucked behind the bowl of the P */}
+      <path d="M814 324A110.5 110.5 0 1 1 958 425" fill="none" strokeWidth="65" className="stroke-brand" />
+      <path
+        d="M224 1106V262H718A346 351.5 0 0 1 718 965A346 351.5 0 0 1 508 891V1106H415V619H508V742A255 261.5 0 0 0 718 881A255 261.5 0 0 0 718 358H327V1106Z"
+        className="fill-white"
+      />
+      {/* eye */}
+      <path d="M579 763Q718 647 859 763Q718 881 579 763Z" className="fill-brand" />
+      <path d="M665 738Q718 729 772 738A54 51 0 0 1 665 738Z" className="fill-ink" opacity="0.6" />
     </svg>
   )
 }
@@ -29,9 +30,9 @@ interface LogoProps {
 export function Logo({ className, tone = 'dark' }: LogoProps) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <LogoMark className={tone === 'light' ? 'ring-1 ring-white/15 rounded-[10px]' : undefined} />
+      <LogoMark tile={tone === 'dark'} />
       <span className={cn('font-heading text-xl font-bold tracking-tight', tone === 'light' ? 'text-white' : 'text-ink')}>
-        Panda<span className="text-brand">View</span>
+        Panda<span className={tone === 'light' ? 'text-brand' : 'text-brand-strong'}>View</span>
       </span>
     </span>
   )

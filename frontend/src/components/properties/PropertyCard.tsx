@@ -42,15 +42,15 @@ export function PropertyCard({ property }: { property: PropertyListItem }) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <DoorOpen className="size-4 text-brand" />
+            <DoorOpen className="size-4 text-brand-strong" />
             {property.room_count} {property.room_count === 1 ? 'room' : 'rooms'}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Camera className="size-4 text-brand" />
+            <Camera className="size-4 text-brand-strong" />
             {property.photo_count} {property.photo_count === 1 ? 'photo' : 'photos'}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <UserRound className="size-4 text-brand" />
+            <UserRound className="size-4 text-brand-strong" />
             {property.landlord ? property.landlord.name : 'No landlord linked'}
           </span>
         </div>

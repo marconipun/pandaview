@@ -121,7 +121,7 @@ export function SampleInspection() {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{s.condition}</p>
           <p className="mt-1 text-sm">{s.action}</p>
-          <p className={cn('mt-2 flex items-center gap-1.5 text-xs', done ? 'text-brand' : 'text-muted-foreground')}>
+          <p className={cn('mt-2 flex items-center gap-1.5 text-xs', done ? 'text-brand-strong' : 'text-muted-foreground')}>
             {done ? <UserCheck className="size-3.5" /> : <Bot className="size-3.5" />}
             {done ? 'Checked by you' : 'AI draft, needs your review'}
           </p>

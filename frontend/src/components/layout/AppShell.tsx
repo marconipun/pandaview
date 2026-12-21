@@ -5,7 +5,7 @@ import { Logo } from '@/components/brand/Logo'
 import { MainNav } from '@/components/layout/MainNav'
 import { UserMenu } from '@/components/layout/UserMenu'
 
-/** Page frame for signed-in users: black top bar with logo, navigation and user menu. */
+/** Page frame for signed-in users: navy top bar with logo, navigation and user menu. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh bg-background">
@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <UserMenu />
         </div>
-        {/* thin green accent line */}
+        {/* thin lime accent line */}
         <div className="h-0.5 bg-gradient-to-r from-brand via-brand/60 to-transparent" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>

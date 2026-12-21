@@ -86,7 +86,7 @@ export function DashboardPage() {
   return (
     <AppShell>
       <section>
-        <p className="text-sm font-medium text-brand">{greeting()}</p>
+        <p className="text-sm font-medium text-brand-strong">{greeting()}</p>
         <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{user.name.split(' ')[0]}, here's your overview</h1>
       </section>
 

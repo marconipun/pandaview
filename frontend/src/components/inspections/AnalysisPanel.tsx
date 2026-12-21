@@ -93,7 +93,7 @@ export function AnalysisPanel({ insp, canRun }: AnalysisPanelProps) {
             {STEPS.map((s, i) => {
               const current = STEPS.indexOf(job.step ?? '')
               return (
-                <li key={s} className={cn(i < current && 'text-brand', i === current && 'font-medium text-foreground')}>
+                <li key={s} className={cn(i < current && 'text-brand-strong', i === current && 'font-medium text-foreground')}>
                   {i < current ? '✓ ' : `${i + 1}. `}
                   {s}
                 </li>

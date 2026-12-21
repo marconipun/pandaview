@@ -117,6 +117,9 @@
   roles, questions and a Log in button. Features that aren't built yet say "Coming soon". No registration yet: managers
   add their own people (D-015, D-018).
 - Dashboard: "Coming next" no longer lists uploads and findings review, which are built.
+- Real PandaView logo (redrawn as a vector) in the header, login page, marketing page and browser tab; theme changed from
+  green and black to the logo's lime and navy, with a darker lime for text on white (D-019).
+- "Join the early pilot" section on the marketing page, using the form link from the company's LinkedIn post.
 - README limitations written; PLAN and DECISIONS brought up to date.
 
 **Next steps**

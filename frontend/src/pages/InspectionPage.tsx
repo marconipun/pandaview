@@ -164,7 +164,7 @@ export function InspectionPage() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <ClipboardList className="size-5 text-brand" />
+                <ClipboardList className="size-5 text-brand-strong" />
                 Findings
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -206,7 +206,7 @@ export function InspectionPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {insp.rooms.map((r) => (
             <div key={r.id} className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
                 <RoomKindIcon kind={r.kind} className="size-5" />
               </span>
               <div className="min-w-0 flex-1">

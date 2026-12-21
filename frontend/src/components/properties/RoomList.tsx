@@ -131,7 +131,7 @@ function RoomRow({ propertyId, room, photos, editable, canMoveUp, canMoveDown, o
           <button
             type="button"
             aria-label={`${room.name} photos`}
-            className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-soft text-brand outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-soft text-brand-strong outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {photos[0] ? (
               <img src={photos[0].thumb_url} alt="" loading="lazy" className="size-full object-cover" />

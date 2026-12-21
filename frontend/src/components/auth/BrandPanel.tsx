@@ -11,11 +11,11 @@ const STEPS = [
   { icon: FileSignature, title: 'Share and get quotes', text: 'Signable reports and trade quotes in one place.' },
 ]
 
-/** Black brand panel shown beside the login form on larger screens. */
+/** Navy brand panel shown beside the login form on larger screens. */
 export function BrandPanel() {
   return (
     <aside className="relative hidden overflow-hidden bg-ink p-10 text-ink-foreground lg:flex lg:flex-col lg:justify-between">
-      {/* soft green glow */}
+      {/* soft lime glow */}
       <div className="pointer-events-none absolute -top-32 -right-32 size-96 rounded-full bg-brand/30 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -left-24 size-96 rounded-full bg-brand/15 blur-3xl" />
 

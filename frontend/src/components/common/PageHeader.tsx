@@ -18,13 +18,13 @@ export function PageHeader({ title, description, back, eyebrow, actions }: PageH
         {back && (
           <Link
             to={back.to}
-            className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-brand"
+            className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-brand-strong"
           >
             <ChevronLeft className="size-4" />
             {back.label}
           </Link>
         )}
-        {eyebrow && <div className="mb-1 text-sm font-medium text-brand">{eyebrow}</div>}
+        {eyebrow && <div className="mb-1 text-sm font-medium text-brand-strong">{eyebrow}</div>}
         <h1 className="text-3xl font-bold break-words">{title}</h1>
         {description && <p className="mt-1 text-muted-foreground">{description}</p>}
       </div>

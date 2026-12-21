@@ -3,6 +3,7 @@
 export const NAV = [
   { href: '#how', label: 'How it works' },
   { href: '#roles', label: 'Who it’s for' },
+  { href: '#pilot', label: 'Early pilot' },
   { href: '#questions', label: 'Questions' },
 ]
 
@@ -32,6 +33,20 @@ export const ROLES = [
     soon: true,
   },
 ]
+
+/** The link from the company's LinkedIn post. */
+export const PILOT = {
+  url: 'https://lnkd.in/eTT9_Wc2',
+  title: 'Join the early pilot',
+  text: 'PandaView is in development, and we want to build it with the people who do inspections every day. If you work in inventory, letting or property management, tell us where the admin takes the most time.',
+  topicsTitle: 'What we’re working on',
+  topics: [
+    'Putting the right photo in the right room',
+    'Less report admin at check-in, check-out and mid-term',
+    'A person checking everything before it is shared',
+  ],
+  partners: 'Partnership ideas are welcome too.',
+}
 
 export const QUESTIONS = [
   {

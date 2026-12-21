@@ -6,7 +6,7 @@ interface StatTileProps {
   label: string
   value: number | string
   icon: LucideIcon
-  /** "dark" = black tile for the headline number. */
+  /** "dark" = navy tile for the headline number. */
   tone?: 'light' | 'dark'
   hint?: string
 }
@@ -26,7 +26,7 @@ export function StatTile({ label, value, icon: Icon, tone = 'light', hint }: Sta
         <span
           className={cn(
             'flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9',
-            dark ? 'bg-brand text-brand-foreground' : 'bg-brand-soft text-brand',
+            dark ? 'bg-brand text-brand-foreground' : 'bg-brand-soft text-brand-strong',
           )}
         >
           <Icon className="size-4" />

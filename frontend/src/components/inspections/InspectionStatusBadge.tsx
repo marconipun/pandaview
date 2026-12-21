@@ -5,7 +5,7 @@ const STYLES: Record<InspectionStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
   in_progress: 'bg-warning/15 text-[oklch(0.45_0.12_70)]',
   in_review: 'bg-ink text-ink-foreground',
-  completed: 'bg-brand-soft text-[oklch(0.4_0.12_150)]',
+  completed: 'bg-brand-soft text-accent-foreground',
 }
 
 const DOTS: Record<InspectionStatus, string> = {
