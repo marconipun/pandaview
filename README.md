@@ -4,9 +4,30 @@ AI-assisted property inspections: upload a walkthrough video or room photos, hav
 allocated to rooms and findings drafted, review everything, then share a signable report and
 request trade quotes.
 
-> Status: early development. Working today: properties, inspections, uploads, AI room sorting and draft findings
-> (simulated AI), room correction and findings review. Next: reports, then trade quotes.
-> See [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: in development. Steps 1 to 6 of the 8-step core journey work; reports and trade quotes are next.
+> See [docs/PROGRESS.md](docs/PROGRESS.md) for the detailed log.
+
+## What works so far
+| # | Core journey step | Status |
+|---|---|---|
+| 1 | Sign in as manager, landlord or tradesperson; each sees only their own data | Done |
+| 2 | Create a property with rooms and photos; start an inspection (check-in, check-out, mid-term, general) | Done |
+| 3 | Upload walkthrough video and photos from a phone or computer | Done |
+| 4 | Sort pictures into rooms with a confidence score; correct or confirm several at once | Done |
+| 5 | Draft findings per room with severity, action and photo or video-moment evidence | Done (simulated AI) |
+| 6 | Edit, add and delete findings; nothing is shared automatically | Done |
+| 7 | Report: print/PDF, private share link, sign, revoke | Next (M7) |
+| 8 | Trade quotes: request, submit, compare, contact, accept | Planned (M8) |
+
+Also built: a marketing page with a clickable sample inspection and an "early pilot" section, and the PandaView logo and
+colours across the app.
+
+## How each role uses it
+- **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
+  checks the rooms and findings, then marks the inspection completed.
+- **Landlord:** read-only. Sees their own properties and the uploaded photos and videos; sees the findings once the manager
+  has completed the inspection. Signing reports comes with M7, accepting quotes with M8.
+- **Tradesperson:** can sign in; receiving repair requests and sending quotes comes with M8.
 
 ## Repository layout
 ```
@@ -52,6 +73,7 @@ Uploaded files are kept in `backend/media/` (git-ignored). Video checks use the 
 ## Frontend structure
 UI is built from components (see D-008):
 ```
+src/index.css              theme: logo navy, lime and white (D-019)
 src/components/ui/         shadcn/ui building blocks (Button, Card, Input…), our own editable files
 src/components/<feature>/  feature components built from the blocks (auth/, layout/, inspections/, marketing/…)
 src/pages/                 thin pages that combine components
@@ -91,3 +113,34 @@ re-running costs nothing (D-007, D-016).
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
 - Runs locally only; deployment is M9.
 - The marketing page shows sample results and has no real customers, reviews or prices.
+
+**Next, in order:** M7 report · M8 trade quotes · M6b People page · M9 deployment, CI and mobile polish · M10 real AI model
+· M11 final plan and walkthrough video.
+
+## Suggested upgrades (beyond the MVP)
+Ideas for the full product. None of this is built, and it is not part of the assessment brief.
+
+### Tenant portal and a connected repair journey
+Today the manager uploads everything. In this version the tenant reports a problem directly, and everyone involved is
+connected on one platform:
+
+1. **Tenant** uploads photos or video of the problem in their own portal.
+2. **Landlord** sees the upload for their property.
+3. **AI** analyses it first and suggests what needs fixing.
+4. **Landlord and manager** confirm together whether the repair should go ahead.
+5. **Tradespeople** connected to that manager and landlord receive the request and send a quote for the fix.
+6. **Report** is generated with the evidence, the decision and the quote.
+
+| Role | In the MVP | In this upgrade |
+|---|---|---|
+| Tenant | Not included | Own portal; uploads photos and video |
+| Landlord | Views results after the manager's review | Sees tenant uploads and confirms repairs with the manager |
+| Property manager | Manages their own properties and people | Manages the whole platform as its admin |
+| Tradesperson | Quotes on requests sent to them (M8) | Connected to both the manager and the landlord |
+
+**To decide before building it:**
+- The landlord would see AI suggestions before a manager has checked them. The MVP deliberately prevents this (D-017), so
+  they would need a clear "not checked yet" label.
+- With several management companies on the platform, one admin for everything would see all their data. The MVP keeps each
+  manager to their own properties (D-015).
+- Tenant accounts or private upload links, and rules for storing photos of people's homes (privacy and consent).
