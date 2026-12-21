@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from app.models import (
     FindingSource,
@@ -81,12 +82,29 @@ class FindingOut(ORMModel):
     severity: Severity
     recommended_action: str
     source: FindingSource
+    # True once a manager has changed it (edited_by is set).
+    edited: Annotated[bool, BeforeValidator(lambda v: v is not None), Field(validation_alias="edited_by")]
     status: FindingStatus
     confidence: float | None
     evidence_media_id: int | None
     evidence_timestamp_s: float | None
     created_at: datetime
     updated_at: datetime
+
+
+Text120 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Text500 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class FindingIn(BaseModel):
+    """A finding as the manager writes it, new or edited."""
+
+    room_id: int | None = None  # None = the whole property
+    item: Text120
+    condition: Text500
+    severity: Severity
+    recommended_action: Text500
+    evidence_media_id: int | None = None
 
 
 class UploadStart(BaseModel):

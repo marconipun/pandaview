@@ -154,3 +154,19 @@ Chosen by the product owner over a platform admin role or no change.
 **Why:** The brief asks for visible processing states, a mock that a real model can replace, and human review. A
 database-backed queue needs no extra service on the free hosting plan and moves to a separate worker later unchanged.
 **Later:** a real vision model (M10) implements the same two methods; a separate worker process if jobs grow.
+
+## D-017 — How the manager's review works; AI results stay private until completion
+**Date:** 2026-12-21
+**Decision:**
+- Landlords get nothing the AI produced until the inspection is completed. The server enforces this.
+- Only the inspection's manager can edit, add or delete findings, and only until completion. `edited_by` records that a
+  person changed an AI draft; findings added by hand have source `manual`.
+- "Whole property" (no single room) is an answer the manager can choose and confirm. This replaces the D-016 rule that
+  clearing a room hands the file back to the AI.
+- Moving a picture moves the untouched AI findings that use it as evidence. A finding the manager edited or added stays
+  in the room they gave it.
+- Room changes are refused while an analysis is running, so a correction can't be lost.
+- A deleted finding does not come back on a re-run, because each file is only analysed once. A new photo of the same
+  problem can still produce a new draft.
+**Why:** The brief requires human review before anything is shared, and the reviewer's work must never be overwritten.
+**Trade-off:** no undo and no history of earlier wording; a completed inspection can't be reopened to fix a finding.

@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, ClipboardList, Lock, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowRight, Camera, ClipboardList, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { AnalysisPanel } from '@/components/inspections/AnalysisPanel'
 import { EvidenceGrid } from '@/components/inspections/EvidenceGrid'
 import { EvidenceUploader } from '@/components/inspections/EvidenceUploader'
+import { FindingDialog } from '@/components/inspections/FindingDialog'
 import { FindingsList } from '@/components/inspections/FindingsList'
 import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
 import { StatusStepper } from '@/components/inspections/StatusStepper'
@@ -62,7 +63,8 @@ export function InspectionPage() {
   }
 
   const locked = insp.status === 'completed'
-  const canUpload = isManager && !locked
+  const canEdit = isManager && !locked
+  const running = insp.analysis?.status === 'queued' || insp.analysis?.status === 'processing'
   const photos = insp.media.filter((m) => m.kind === 'photo').length
   const frames = insp.media.filter((m) => m.kind === 'frame').length
   const videos = insp.media.filter((m) => m.kind === 'video')
@@ -117,7 +119,7 @@ export function InspectionPage() {
         <StatusStepper status={insp.status} />
       </div>
 
-      <section className="mt-6 overflow-hidden rounded-2xl border bg-card">
+      <section className="mt-6 overflow-clip rounded-2xl border bg-card">
         <div className="relative overflow-hidden bg-ink p-5 text-ink-foreground sm:p-6">
           <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-brand/25 blur-3xl" />
           <div className="relative flex items-start gap-4">
@@ -128,19 +130,27 @@ export function InspectionPage() {
               <h2 className="text-lg font-semibold text-white">Evidence</h2>
               <p className="text-sm text-white/60">
                 {summary ? `${summary}.` : 'No photos or videos yet.'}{' '}
-                {canUpload && 'Film a walkthrough or take photos; PandaView will sort them into rooms and draft findings.'}
+                {canEdit && 'Film a walkthrough or take photos; PandaView will sort them into rooms and draft findings.'}
               </p>
             </div>
           </div>
         </div>
         <div className="space-y-5 p-4 sm:p-5">
-          <AnalysisPanel insp={insp} canRun={canUpload} />
-          {insp.media.length > 0 && <EvidenceGrid media={insp.media} rooms={insp.rooms} editable={canUpload} />}
-          {canUpload && <EvidenceUploader inspectionId={insp.id} rooms={insp.rooms} limits={insp.limits} />}
+          <AnalysisPanel insp={insp} canRun={canEdit} />
+          {insp.media.length > 0 && (
+            <EvidenceGrid
+              inspectionId={insp.id}
+              media={insp.media}
+              rooms={insp.rooms}
+              editable={canEdit}
+              running={running}
+            />
+          )}
+          {canEdit && <EvidenceUploader inspectionId={insp.id} rooms={insp.rooms} limits={insp.limits} />}
           {locked && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Lock className="size-4" />
-              This inspection is completed, so its evidence is locked.
+              This inspection is completed, so its evidence and findings are locked.
             </p>
           )}
           {!isManager && insp.media.length === 0 && (
@@ -149,20 +159,45 @@ export function InspectionPage() {
         </div>
       </section>
 
-      {(insp.findings.length > 0 || insp.analysis?.status === 'ready') && (
+      {(canEdit || insp.findings.length > 0 || insp.analysis?.status === 'ready') && (
         <section className="mt-8">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <ClipboardList className="size-5 text-brand" />
-              Findings
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {insp.findings.length
-                ? `${insp.findings.length} draft${insp.findings.length === 1 ? '' : 's'} · nothing is shared until you review`
-                : 'No issues found'}
-            </span>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <ClipboardList className="size-5 text-brand" />
+                Findings
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {insp.findings.length
+                  ? `${insp.findings.length} finding${insp.findings.length === 1 ? '' : 's'}${canEdit ? ' · the landlord sees them once you mark the inspection completed' : ''}`
+                  : insp.analysis?.status === 'ready'
+                    ? 'No issues found'
+                    : 'Nothing yet. Analyse the evidence, or add a finding yourself.'}
+              </p>
+            </div>
+            {canEdit && (
+              <FindingDialog
+                inspectionId={insp.id}
+                rooms={insp.rooms}
+                media={insp.media}
+                trigger={
+                  <Button variant="outline" className="shrink-0">
+                    <Plus />
+                    Add finding
+                  </Button>
+                }
+              />
+            )}
           </div>
-          {insp.findings.length > 0 && <FindingsList findings={insp.findings} media={insp.media} rooms={insp.rooms} />}
+          {insp.findings.length > 0 && (
+            <FindingsList
+              inspectionId={insp.id}
+              findings={insp.findings}
+              media={insp.media}
+              rooms={insp.rooms}
+              editable={canEdit}
+            />
+          )}
         </section>
       )}
 

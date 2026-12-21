@@ -126,6 +126,8 @@ export interface Finding {
   severity: Severity
   recommended_action: string
   source: 'ai' | 'manual'
+  /** A manager changed it after it was created. */
+  edited: boolean
   status: 'open' | 'quote_requested' | 'quote_accepted' | 'resolved'
   confidence: number | null
   evidence_media_id: number | null
@@ -134,9 +136,18 @@ export interface Finding {
   updated_at: string
 }
 
+/** What the manager fills in when adding or editing a finding. */
+export type FindingInput = Pick<
+  Finding,
+  'room_id' | 'item' | 'condition' | 'severity' | 'recommended_action' | 'evidence_media_id'
+>
+
 /** Below this the AI's room is highlighted for the manager to check. */
 export const LOW_CONFIDENCE = 0.6
-/** Label for evidence the AI placed outside any room. */
+/** The AI wasn't sure of this picture's room and nobody has checked it yet. */
+export const needsCheck = (m: Media) =>
+  m.kind !== 'video' && m.room_source === 'ai' && (m.room_confidence ?? 0) < LOW_CONFIDENCE
+/** Label for evidence that shows the property in general, not one room. */
 export const WHOLE_PROPERTY = 'Whole property'
 
 export interface UploadLimits {

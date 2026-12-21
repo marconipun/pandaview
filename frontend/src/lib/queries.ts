@@ -8,6 +8,8 @@ import { api, del, patch, post, put } from '@/lib/api'
 import type {
   AnalysisJob,
   DashboardStats,
+  Finding,
+  FindingInput,
   Inspection,
   InspectionDetail,
   InspectionStatus,
@@ -171,9 +173,35 @@ export function useSetMediaRoom() {
   })
 }
 
+/** Move several pictures to a room (null = whole property), or confirm the rooms they are in. */
+export function useAssignRooms(inspectionId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (body: { media_ids: number[]; room_id?: number | null; confirm?: boolean }) =>
+      post<void>(`/inspections/${inspectionId}/media/rooms`, body),
+    onSuccess,
+  })
+}
+
 export function useDeleteMedia() {
   const onSuccess = useRefresh()
   return useMutation({ mutationFn: (mediaId: number) => del(`/inspection-media/${mediaId}`), onSuccess })
+}
+
+// ---------- Findings ----------
+/** Add a finding, or save changes to an existing one when it has an id. */
+export function useSaveFinding(inspectionId: number) {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ id, values }: { id?: number; values: FindingInput }) =>
+      id ? put<Finding>(`/findings/${id}`, values) : post<Finding>(`/inspections/${inspectionId}/findings`, values),
+    onSuccess,
+  })
+}
+
+export function useDeleteFinding() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (id: number) => del(`/findings/${id}`), onSuccess })
 }
 
 // ---------- Photos ----------

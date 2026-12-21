@@ -6,8 +6,8 @@
 - [x] M2 — Properties, rooms, inspections
 - [x] M3 — Media upload (photos/video) to storage
 - [x] M4 — Processing jobs + mock analysis + room allocation with confidence
-- [ ] M5 — Allocation correction UI
-- [ ] M6 — Findings review: edit / add / delete
+- [x] M5 — Allocation correction UI
+- [x] M6 — Findings review: edit / add / delete
 - [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
 - [ ] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [ ] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
@@ -99,3 +99,21 @@
     findings.
   - Demo data: the seed analyses the Flat 4 check-in, so it opens with frames sorted into rooms and six draft findings.
   - Checked in the browser on desktop and phone, including a live run and a re-run with new files.
+
+### 2026-12-21
+- Landlord fix: until the manager completes an inspection, the server gives landlords no findings, job summary, video
+  frames or AI room guesses (before this they could read unreviewed drafts). An inspection can't be completed while an
+  analysis is running.
+- M5 finished — room correction, on the existing inspection page: pictures the AI is unsure about (under 60%) come first
+  with a "Check first" filter; "Select" lets the manager move several pictures to a room or confirm them in one go
+  (`POST /inspections/{id}/media/rooms`). Corrections survive re-runs.
+- M6 finished — findings review: the manager edits (room, item, condition, severity, action, evidence), adds and deletes
+  findings until the inspection is completed (`routers/findings.py`). Each finding shows whether it is an AI draft, edited
+  or added by the manager (D-017).
+- 15 more backend tests (112 total). Checked in the browser on desktop and phone.
+- A simpler three-step UI was tried and set aside by the product owner; the earlier UI stays.
+
+**Next steps**
+1. M6b — People page: managers add landlords and tradespeople.
+2. M7 — report: print/PDF, share link, sign, revoke.
+3. M8 — trade quotes: request, submit, compare, accept.

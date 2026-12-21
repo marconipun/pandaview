@@ -72,7 +72,8 @@ and progress) → ready, or failed with a reason and a Retry button. The job:
 2. sorts photos and frames into rooms with a confidence score (shaky guesses under 60% are shown in amber);
 3. drafts findings (room, item, condition, severity, recommended action, evidence photo or video moment).
 
-Findings are drafts for the manager to review; nothing is shared automatically. A room the manager chose is never
+Findings are drafts: the manager edits, adds or deletes them, and the landlord sees no AI results until the manager
+completes the inspection. A room the manager chose is never
 changed by the AI. The AI sits behind `AnalysisProvider` (`backend/app/analysis/types.py`), with two methods. The
 default `mock` provider compares evidence with the property's own room photos and picks findings from a catalogue of
 typical issues, so it runs offline and gives the same answer every time; a real vision model replaces it by

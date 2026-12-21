@@ -10,7 +10,7 @@ import { formatBytes, formatDuration } from '@/lib/format'
 import { useDeleteMedia, useSetMediaRoom } from '@/lib/queries'
 import { LOW_CONFIDENCE, WHOLE_PROPERTY, type Media, type Room } from '@/lib/types'
 
-const NONE = 'none'
+const WHOLE = 'whole'
 const REUSE_LINK_MS = 30 * 60 * 1000
 
 /**
@@ -58,8 +58,8 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
   async function changeRoom(value: string) {
     if (!item) return
     try {
-      await setRoom.mutateAsync({ mediaId: item.id, roomId: value === NONE ? null : Number(value) })
-      toast.success(value === NONE ? 'Room cleared' : `Moved to ${rooms.find((r) => r.id === Number(value))?.name}`)
+      await setRoom.mutateAsync({ mediaId: item.id, roomId: value === WHOLE ? null : Number(value) })
+      toast.success(`Moved to ${rooms.find((r) => r.id === Number(value))?.name ?? WHOLE_PROPERTY}`)
     } catch (err) {
       toast.error(errorMessage(err))
     }
@@ -77,7 +77,9 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
   }
 
   const room = rooms.find((r) => r.id === item?.room_id)
-  const roomLabel = room?.name ?? (item?.room_source === 'ai' ? WHOLE_PROPERTY : 'Not sorted yet')
+  // An analysed video is sorted through its frames, so it has no room of its own.
+  const byFrames = item?.kind === 'video' && item.analysed && item.room_source === null
+  const roomLabel = room?.name ?? (item?.room_source ? WHOLE_PROPERTY : byFrames ? 'Sorted by its frames' : 'Not sorted yet')
   const aiConfidence = item?.room_source === 'ai' && item.room_confidence != null ? item.room_confidence : null
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onIndexChange(null)}>
@@ -137,34 +139,39 @@ export function EvidenceViewer({ media, rooms, index, onIndexChange, editable }:
                 {item.duration_s != null && ` · ${formatDuration(item.duration_s)}`}
                 {item.kind === 'video' && ` · ${formatBytes(item.size_bytes)}`}
                 {item.kind === 'frame' && item.timestamp_s != null && ` at ${formatDuration(item.timestamp_s)}`}
-                {!editable && ` · ${roomLabel}`}
+                {(!editable || byFrames) && ` · ${roomLabel}`}
                 {aiConfidence != null && (
                   <span className={aiConfidence < LOW_CONFIDENCE ? 'text-warning' : undefined}>
                     {' '}
                     · AI {Math.round(aiConfidence * 100)}% sure
                   </span>
                 )}
-                {item.room_source === 'human' && ' · set by you'}
+                {item.room_source === 'human' && ` · checked by ${editable ? 'you' : 'the manager'}`}
               </span>
               {editable && (
                 <div className="flex items-center gap-2">
-                  <Select value={item.room_id ? String(item.room_id) : NONE} onValueChange={changeRoom}>
-                    <SelectTrigger
-                      className="h-8 w-44 border-white/15 bg-white/10 text-white"
-                      aria-label="Room shown in this file"
-                      disabled={setRoom.isPending}
+                  {!byFrames && (
+                    <Select
+                      value={item.room_id ? String(item.room_id) : item.room_source ? WHOLE : ''}
+                      onValueChange={changeRoom}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>{item.room_source === 'ai' && !item.room_id ? WHOLE_PROPERTY : 'Not sorted yet'}</SelectItem>
-                      {rooms.map((r) => (
-                        <SelectItem key={r.id} value={String(r.id)}>
-                          {r.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <SelectTrigger
+                        className="h-8 w-44 border-white/15 bg-white/10 text-white data-placeholder:text-white/70"
+                        aria-label="Room shown in this file"
+                        disabled={setRoom.isPending}
+                      >
+                        <SelectValue placeholder="Not sorted yet" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {rooms.map((r) => (
+                          <SelectItem key={r.id} value={String(r.id)}>
+                            {r.name}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value={WHOLE}>{WHOLE_PROPERTY}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Button size="sm" variant="destructive" disabled={remove.isPending} onClick={deleteItem}>
                     <Trash2 />
                     Delete

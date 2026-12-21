@@ -65,12 +65,17 @@ def _ensure_not_running(db: Session, insp: Inspection) -> None:
 
 
 def _set_room(db: Session, items: list[Media], room_id: int | None) -> None:
-    """Record the manager's choice (the AI never changes it); AI findings follow their evidence."""
+    """Record the manager's choice (the AI never changes it); untouched AI findings follow their
+    evidence, but one the manager edited stays where they put it."""
     for m in items:
         m.room_id, m.room_source, m.room_confidence = room_id, RoomSource.human, 1.0
     db.execute(
         update(Finding)
-        .where(Finding.evidence_media_id.in_([m.id for m in items]), Finding.source == FindingSource.ai)
+        .where(
+            Finding.evidence_media_id.in_([m.id for m in items]),
+            Finding.source == FindingSource.ai,
+            Finding.edited_by.is_(None),
+        )
         .values(room_id=room_id)
     )
 
