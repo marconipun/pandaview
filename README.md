@@ -115,10 +115,11 @@ re-running costs nothing (D-007, D-016).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
 **Next, in order:** M7 report · M8 trade quotes · M6b People page · M9 deployment, CI and mobile polish · M10 real AI model
-· M11 final plan and walkthrough video.
+· M11 final plan and walkthrough video · M12 (optional) the suggested upgrade below.
 
 ## Suggested upgrades (beyond the MVP)
-Ideas for the full product. None of this is built, and it is not part of the assessment brief.
+Ideas for the full product. None of this is built, and it is not part of the assessment brief. It is kept as optional task
+M12, to start only if it is accepted; [docs/PLAN.md](docs/PLAN.md) shows how it fits the current design.
 
 ### Tenant portal and a connected repair journey
 Today the manager uploads everything. In this version the tenant reports a problem directly, and everyone involved is
@@ -137,6 +138,9 @@ connected on one platform:
 | Landlord | Views results after the manager's review | Sees tenant uploads and confirms repairs with the manager |
 | Property manager | Manages their own properties and people | Manages the whole platform as its admin |
 | Tradesperson | Quotes on requests sent to them (M8) | Connected to both the manager and the landlord |
+
+**AI cost:** more uploads would mean more AI usage. The memory layer keeps it down: identical pictures are never analysed
+twice (built), and a short approved summary per room replaces old photos (planned).
 
 **To decide before building it:**
 - The landlord would see AI suggestions before a manager has checked them. The MVP deliberately prevents this (D-017), so

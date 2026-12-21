@@ -15,6 +15,9 @@
 - [ ] M10 — Bonus: Gemini + Groq providers
 - [ ] M11 — README, final plan, 3-minute walkthrough video
 
+**Optional, only if the CEO accepts it (not part of the MVP):**
+- [ ] M12 — Tenant portal and connected repair journey, using the AI memory layer (see PLAN, "Optional upgrade")
+
 ## Log
 
 ### 2026-12-20
@@ -120,6 +123,7 @@
 - Real PandaView logo (redrawn as a vector) in the header, login page, marketing page and browser tab; theme changed from
   green and black to the logo's lime and navy, with a darker lime for text on white (D-019).
 - "Join the early pilot" section on the marketing page, using the form link from the company's LinkedIn post.
+- Suggested upgrade (tenant portal and connected repair journey) written up in the README and added as optional task M12.
 - README limitations written; PLAN and DECISIONS brought up to date.
 
 **Next steps**

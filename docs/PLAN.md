@@ -83,6 +83,24 @@ Any provider is wrapped as `CachedAnalysisProvider(provider)`, so the rest of th
 - Per-room summaries of **human-approved** findings (`room_memory`) are sent instead of old photos on the next inspection.
 - A stable prompt prefix lets provider-side caching apply; images are downscaled and batched per room.
 
+## Optional upgrade (M12, only if accepted)
+Tenant portal and connected repair journey; the idea and the open decisions are in the README under "Suggested upgrades".
+It comes after the MVP. How the current design can take it on:
+
+| Part | Fits in by |
+|---|---|
+| Tenant uploads | A `tenant` role linked to a property, or a private upload link; same upload, storage and media tables |
+| AI analyses first | The same `analysis_jobs` queue and `AnalysisProvider`, started by the tenant's upload |
+| Landlord and manager confirm | A new approval step on the finding, before a quote is requested |
+| Connected tradespeople | The People page (M6b) and quote requests (M8), with links to landlords as well as managers |
+| Report at the end | The M7 report, with the decision and accepted quote added |
+| Manager as platform admin | A separate admin permission, so managers of other companies stay apart (D-015) |
+
+**Keeping AI cost down with the memory layer (D-007).** Tenant uploads mean more pictures, so a real model would use more
+tokens. Already built: near-duplicate frames are dropped, and an identical picture is never analysed twice
+(`analysis_cache`). To build with this upgrade, if M10 hasn't already: a short summary per room of what people have
+approved (`room_memory`), sent instead of old photos, so the AI only needs to look at what is new.
+
 ## Left out (so far)
 Payments, native app, production-grade AI, complex team permissions, third-party integrations. A single marketing page was
 added for the startup, beyond the brief (D-018).
