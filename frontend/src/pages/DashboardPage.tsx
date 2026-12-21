@@ -8,7 +8,6 @@ import {
   Inbox,
   ScanSearch,
   Send,
-  Upload,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -58,8 +57,6 @@ const STATS: Record<Role, Stat[]> = {
 
 const FEATURES: Record<Role, Feature[]> = {
   manager: [
-    { title: 'Upload evidence', description: 'Walkthrough videos and room photos.', milestone: 'M3', icon: Upload },
-    { title: 'Review findings', description: 'Approve AI-drafted findings before sharing.', milestone: 'M6', icon: ScanSearch },
     { title: 'Reports', description: 'Print, share and track signatures.', milestone: 'M7', icon: FileText },
     { title: 'Trade quotes', description: 'Request, compare and accept quotes.', milestone: 'M8', icon: Hammer },
   ],

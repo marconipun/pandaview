@@ -4,9 +4,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from '@/components/layout/RequireAuth'
 import { Toaster } from '@/components/ui/sonner'
 import { ApiError } from '@/lib/api'
-import { AuthProvider } from '@/lib/auth'
+import { AuthProvider, useAuth } from '@/lib/auth'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { InspectionPage } from '@/pages/InspectionPage'
+import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PropertiesPage } from '@/pages/PropertiesPage'
 import { PropertyPage } from '@/pages/PropertyPage'
@@ -21,6 +22,13 @@ const queryClient = new QueryClient({
   },
 })
 
+/** "/" is the marketing page for visitors and the dashboard for signed-in users. */
+function HomeRoute() {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
+  return user ? <DashboardPage /> : <LandingPage />
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -28,14 +36,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/"
-              element={
-                <RequireAuth>
-                  <DashboardPage />
-                </RequireAuth>
-              }
-            />
+            <Route path="/" element={<HomeRoute />} />
             <Route
               path="/properties"
               element={

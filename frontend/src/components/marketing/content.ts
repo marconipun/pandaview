@@ -1,0 +1,53 @@
+/** Words on the marketing page, kept in one place so they are easy to edit. */
+
+export const NAV = [
+  { href: '#how', label: 'How it works' },
+  { href: '#roles', label: 'Who it’s for' },
+  { href: '#questions', label: 'Questions' },
+]
+
+export const STEPS = [
+  { title: 'Film or photograph', text: 'Walk through the property once with your phone, or upload photos you already have.' },
+  { title: 'AI sorts and drafts', text: 'Each picture goes to its room. Possible issues are written up with the moment they were seen.' },
+  { title: 'You check everything', text: 'Move pictures, correct the wording, add what was missed and delete what is wrong.' },
+  { title: 'Share the report', text: 'Send a private link the landlord can read and sign. You can switch it off at any time.', soon: true },
+]
+
+export const ROLES = [
+  {
+    title: 'Property managers',
+    text: 'Run check-ins, check-outs and routine visits for every property you look after.',
+    points: ['Properties, rooms and photos in one place', 'Video and photo evidence for each finding', 'Final say on every result'],
+  },
+  {
+    title: 'Landlords',
+    text: 'See the condition of your property without visiting it.',
+    points: ['Only your own properties', 'Findings appear after the manager’s review', 'Sign the report online'],
+    soonPoint: 2,
+  },
+  {
+    title: 'Tradespeople',
+    text: 'Get clear repair requests, with pictures, and send your price.',
+    points: ['See the problem before you quote', 'Send a quote from your phone', 'Know when it’s accepted'],
+    soon: true,
+  },
+]
+
+export const QUESTIONS = [
+  {
+    q: 'Does the AI send anything by itself?',
+    a: 'No. The AI only writes drafts. A person checks them, and the landlord sees nothing the AI wrote until the manager completes the inspection.',
+  },
+  {
+    q: 'What can I upload?',
+    a: 'Photos, and walkthrough videos up to five minutes long, from a phone or a computer.',
+  },
+  {
+    q: 'What if the AI puts a picture in the wrong room?',
+    a: 'Pictures it is unsure about are listed first. Select them, move them to the right room, and your choice is kept.',
+  },
+  {
+    q: 'Is PandaView ready to use?',
+    a: 'It is an early version. You can try it with sample properties; the AI results in the demo are simulated. Reports, signing and trade quotes are being built next.',
+  },
+]

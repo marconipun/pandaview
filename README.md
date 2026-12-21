@@ -4,7 +4,9 @@ AI-assisted property inspections: upload a walkthrough video or room photos, hav
 allocated to rooms and findings drafted, review everything, then share a signable report and
 request trade quotes.
 
-> Status: early development. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development. Working today: properties, inspections, uploads, AI room sorting and draft findings
+> (simulated AI), room correction and findings review. Next: reports, then trade quotes.
+> See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Repository layout
 ```
@@ -40,6 +42,8 @@ cp .env.example .env.local
 npm run dev
 ```
 
+Visitors see the marketing page at `/`; its Log in button leads to `/login`. Signed-in users get their dashboard at `/`.
+
 Uploaded files are kept in `backend/media/` (git-ignored). Video checks use the ffmpeg that comes with the
 `imageio-ffmpeg` package, so nothing else needs installing. Demo photos are CC0; see `backend/app/demo_assets/CREDITS.md`.
 
@@ -49,7 +53,7 @@ Uploaded files are kept in `backend/media/` (git-ignored). Video checks use the 
 UI is built from components (see D-008):
 ```
 src/components/ui/         shadcn/ui building blocks (Button, Card, Input…), our own editable files
-src/components/<feature>/  feature components built from the blocks (auth/, layout/, dashboard/)
+src/components/<feature>/  feature components built from the blocks (auth/, layout/, inspections/, marketing/…)
 src/pages/                 thin pages that combine components
 src/lib/                   API client, auth context, React Query data hooks (queries.ts), shared types
 ```
@@ -73,12 +77,17 @@ and progress) → ready, or failed with a reason and a Retry button. The job:
 3. drafts findings (room, item, condition, severity, recommended action, evidence photo or video moment).
 
 Findings are drafts: the manager edits, adds or deletes them, and the landlord sees no AI results until the manager
-completes the inspection. A room the manager chose is never
-changed by the AI. The AI sits behind `AnalysisProvider` (`backend/app/analysis/types.py`), with two methods. The
+completes the inspection. A room the manager chose is never changed by the AI (D-017). The AI sits behind `AnalysisProvider` (`backend/app/analysis/types.py`), with two methods. The
 default `mock` provider compares evidence with the property's own room photos and picks findings from a catalogue of
 typical issues, so it runs offline and gives the same answer every time; a real vision model replaces it by
 implementing the same two methods (`ANALYSIS_PROVIDER` setting). Answers are cached by image and model version, so
 re-running costs nothing (D-007, D-016).
 
 ## Limitations and next steps
-_To be written._
+- The AI is simulated: rooms are matched by picture similarity and findings come from a catalogue, not from the picture.
+- Not built yet: reports with share links and signing (M7), trade quotes (M8), a People page for adding landlords and
+  tradespeople (M6b). Tradespeople can sign in but have nothing to do until M8.
+- No registration; only the demo accounts exist.
+- A completed inspection can't be reopened, and a deleted finding can't be restored.
+- Runs locally only; deployment is M9.
+- The marketing page shows sample results and has no real customers, reviews or prices.

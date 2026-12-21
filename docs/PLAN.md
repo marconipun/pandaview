@@ -36,7 +36,8 @@ Every API route checks role **and** ownership (e.g. manager must own the propert
 3. Upload a walkthrough video and/or room photos from phone or computer.
 4. Processing job runs: frames extracted, each photo/frame allocated to a room with a confidence score. User can reassign.
 5. Analysis drafts room-by-room findings: room, item/area, condition, severity, recommended action, evidence (photo or video timestamp).
-6. User reviews: edit, add manual, delete. Nothing is shared automatically.
+6. User reviews: edit, add manual, delete. Nothing is shared automatically; the landlord sees AI results only after the
+   manager completes the inspection (D-017).
 7. Generate report → print/PDF and a secure read-only share link. Recipient acknowledges/signs; owner can revoke.
 8. Turn a finding into a quote request → ≥2 tradespeople quote → manager compares, contacts and may mark one "Recommended" →
    the manager **or the linked landlord** accepts one (first wins; who accepted and when is recorded; other quotes are declined)
@@ -83,4 +84,5 @@ Any provider is wrapped as `CachedAnalysisProvider(provider)`, so the rest of th
 - A stable prompt prefix lets provider-side caching apply; images are downscaled and batched per room.
 
 ## Left out (so far)
-Marketing site, payments, native app, production-grade AI, complex team permissions, third-party integrations.
+Payments, native app, production-grade AI, complex team permissions, third-party integrations. A single marketing page was
+added for the startup, beyond the brief (D-018).

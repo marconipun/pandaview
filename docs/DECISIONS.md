@@ -170,3 +170,13 @@ database-backed queue needs no extra service on the free hosting plan and moves 
   problem can still produce a new draft.
 **Why:** The brief requires human review before anything is shared, and the reviewer's work must never be overwritten.
 **Trade-off:** no undo and no history of earlier wording; a completed inspection can't be reopened to fix a finding.
+
+## D-018 — One marketing page inside the app, with labelled sample data
+**Date:** 2026-12-21
+**Decision:** Visitors see a marketing page at `/` with a Log in button; signed-in users see their dashboard at the same
+address. The sample inspection is marked as made up, features that aren't built say "Coming soon", and there are no
+invented customers, reviews or prices. There is no registration button.
+**Why:** The product owner wants it for the startup; the assessment brief doesn't ask for it. Keeping it in the same
+frontend means one deployment and one design. Invented reviews or numbers on a real company's site would mislead people.
+**Trade-off:** a page rendered in the browser is weaker for search engines than a static site; it can move to its own
+site later. Registration waits until it is decided who may sign up (D-015: managers add their own people).

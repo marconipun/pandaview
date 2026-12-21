@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandPanel } from '@/components/auth/BrandPanel'
 import { DEMO_PASSWORD, DemoAccountButtons } from '@/components/auth/DemoAccountButtons'
@@ -29,7 +29,9 @@ export function LoginPage() {
       <BrandPanel />
       <main className="flex items-center justify-center bg-background px-5 py-10">
         <div className="w-full max-w-md">
-          <Logo className="mb-10 lg:hidden" />
+          <Link to="/" aria-label="PandaView home" className="mb-10 inline-block rounded-lg lg:hidden">
+            <Logo />
+          </Link>
           <h1 className="text-3xl font-bold">Welcome back</h1>
           <p className="mt-2 mb-8 text-muted-foreground">Sign in to manage your property inspections.</p>
           <div className="flex flex-col gap-8">

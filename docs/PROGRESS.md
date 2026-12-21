@@ -112,8 +112,14 @@
   or added by the manager (D-017).
 - 15 more backend tests (112 total). Checked in the browser on desktop and phone.
 - A simpler three-step UI was tried and set aside by the product owner; the earlier UI stays.
+- Marketing page for the startup (`LandingPage.tsx`, words in `components/marketing/content.ts`): visitors see it at `/`,
+  signed-in users get their dashboard there. It has a clickable sample inspection with made-up results, how it works,
+  roles, questions and a Log in button. Features that aren't built yet say "Coming soon". No registration yet: managers
+  add their own people (D-015, D-018).
+- Dashboard: "Coming next" no longer lists uploads and findings review, which are built.
+- README limitations written; PLAN and DECISIONS brought up to date.
 
 **Next steps**
-1. M6b — People page: managers add landlords and tradespeople.
-2. M7 — report: print/PDF, share link, sign, revoke.
-3. M8 — trade quotes: request, submit, compare, accept.
+1. M7 — report: print/PDF, share link, sign, revoke (starts 2026-12-22).
+2. M8 — trade quotes: request, submit, compare, accept.
+3. M6b — People page: managers add landlords and tradespeople.

@@ -1,4 +1,5 @@
 import { Camera, ClipboardCheck, FileSignature } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/Logo'
 
@@ -18,7 +19,9 @@ export function BrandPanel() {
       <div className="pointer-events-none absolute -top-32 -right-32 size-96 rounded-full bg-brand/30 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -left-24 size-96 rounded-full bg-brand/15 blur-3xl" />
 
-      <Logo tone="light" className="relative" />
+      <Link to="/" aria-label="PandaView home" className="relative w-fit rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        <Logo tone="light" />
+      </Link>
 
       <div className="relative max-w-md">
         <h2 className="text-4xl leading-tight font-bold text-white">
