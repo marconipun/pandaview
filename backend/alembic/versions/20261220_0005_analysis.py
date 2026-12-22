@@ -21,6 +21,8 @@ NEW_ENUMS = ('job_status', 'severity', 'finding_source', 'finding_status', 'room
 def upgrade() -> None:
     if op.get_bind().dialect.name == 'postgresql':
         op.execute("ALTER TYPE media_kind ADD VALUE IF NOT EXISTS 'frame'")
+        # add_column doesn't create enum types on Postgres (create_table does), so make this one first.
+        sa.Enum('ai', 'human', name='room_source').create(op.get_bind(), checkfirst=True)
 
     with op.batch_alter_table('media', schema=None) as batch_op:
         batch_op.add_column(sa.Column('room_source', sa.Enum('ai', 'human', name='room_source'), nullable=True))
