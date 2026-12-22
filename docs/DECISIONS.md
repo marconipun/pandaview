@@ -188,3 +188,17 @@ site later. Registration waits until it is decided who may sign up (D-015: manag
 navy `#1b2330`, lime `#a9cf2c`, white. This replaces the earlier green, white and black theme.
 **Rule:** lime (`brand`) is for fills and for text on navy. Text and icons on white use the darker `brand-strong`,
 because the logo lime is too pale to read there. Text on lime is navy.
+
+## D-020 — Online demo: Vercel, Render and Supabase, uploads through the server
+**Date:** 2026-12-22
+**Decision:** Deployment was brought forward from M9 so the CEO can open PandaView on her phone. Website on Vercel,
+API on Render (`render.yaml`), Postgres and a private bucket on Supabase (`SupabaseStorage` in `storage.py`, which creates
+the bucket if missing and reuses each signed link until 10 minutes before it expires). The online demo keeps the
+one-tap demo logins (`SHOW_DEMO_ACCOUNTS`). Online videos are limited to 50 MB, the free Supabase file limit.
+**Change from D-014:** uploads still go through the API in 8 MB chunks instead of straight from the browser to the
+bucket. Render accepts 8 MB requests, the flow is already tested, and it needed no new browser code. Direct uploads can
+follow if uploads feel slow online.
+**Alternatives:** a temporary Cloudflare tunnel from the developer's computer (works only while it is on); compressing
+videos on the server to fit 50 MB (too slow on a free server); splitting stored videos (playback becomes complex).
+**Checked:** all server tests, plus new tests for the Supabase storage against a fake Supabase. Migrations had not yet
+been run on Postgres locally; the first Render start runs them on Supabase.

@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     environment: str = "development"
+    # Website address(es) allowed to call the API; several can be given, separated by commas.
     frontend_origin: str = "http://localhost:5173"
+    # Show the one-tap demo logins on the login page. Off in production unless switched on (online demo).
+    show_demo_accounts: bool | None = None
 
     # Local SQLite by default; set a Postgres URL (Supabase) for shared/deployed use.
     database_url: str = "sqlite:///./pandaview.db"
@@ -18,8 +21,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 120
 
-    # Media storage: "local" keeps files in media_dir (development); "supabase" is added for deployment (M9).
+    # Media storage: "local" keeps files in media_dir (development); "supabase" uses a private bucket (online).
     storage_backend: str = "local"
+    supabase_url: str = ""
+    supabase_service_key: str = ""  # secret: only ever set on the server, never in the website or git
+    supabase_bucket: str = "pandaview-media"
     media_dir: str = "media"
     # Public base URL of this API, used to build signed media links.
     api_base_url: str = "http://localhost:8000"
@@ -32,6 +38,25 @@ class Settings(BaseSettings):
 
     # Analysis (M4): "mock" works offline and free; real providers plug in behind the same interface (M10).
     analysis_provider: str = "mock"
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
+
+    @property
+    def demo_accounts_visible(self) -> bool:
+        if self.show_demo_accounts is not None:
+            return self.show_demo_accounts
+        return self.environment != "production"
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """Hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the psycopg (v3) driver named."""
+        url = self.database_url
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
     analysis_worker: bool = True  # run queued jobs in a background thread of the API process
     frame_interval_s: float = 2.5  # take a still from videos this often
     max_frames_per_video: int = 120

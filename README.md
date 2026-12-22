@@ -81,8 +81,12 @@ src/lib/                   API client, auth context, React Query data hooks (que
 ```
 Add a new building block with `npx shadcn@latest add <name>` (for example `dialog`).
 
+## Online demo
+https://pandaview.vercel.app (website on Vercel, API on Render, data and files on Supabase). How it is set up:
+[docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Demo logins
-All demo accounts use the password `demo1234`. The login page has one-click buttons for them.
+All demo accounts use the password `demo1234`. The login page has one-click buttons for them, also online.
 
 | Role | Email |
 |---|---|
@@ -111,10 +115,11 @@ re-running costs nothing (D-007, D-016).
   tradespeople (M6b). Tradespeople can sign in but have nothing to do until M8.
 - No registration; only the demo accounts exist.
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
-- Runs locally only; deployment is M9.
+- Online demo on free plans: the server sleeps when unused (first visit takes about a minute) and videos are limited
+  to 50 MB online. See [docs/DEPLOY.md](docs/DEPLOY.md).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
-**Next, in order:** M7 report · M8 trade quotes · M6b People page · M9 deployment, CI and mobile polish · M10 real AI model
+**Next, in order:** M7 report · M8 trade quotes · M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
 · M11 final plan and walkthrough video · M12 (optional) the suggested upgrade below.
 
 ## Suggested upgrades (beyond the MVP)

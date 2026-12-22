@@ -30,7 +30,7 @@ def me(user: User = Depends(get_current_user)) -> User:
 
 @router.get("/demo-accounts", response_model=list[DemoAccount])
 def demo_accounts() -> list[DemoAccount]:
-    """Lists demo logins for the login page. Hidden in production."""
-    if get_settings().environment == "production":
+    """Lists demo logins for the login page. Hidden in production unless SHOW_DEMO_ACCOUNTS is on."""
+    if not get_settings().demo_accounts_visible:
         return []
     return [DemoAccount(role=u["role"], email=u["email"], name=u["name"]) for u in DEMO_USERS]

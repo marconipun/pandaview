@@ -11,7 +11,7 @@
 - [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
 - [ ] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [ ] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
-- [ ] M9 — Mobile polish, tests, CI, deployment
+- [ ] M9 — Mobile polish, tests, CI, deployment (deployment brought forward and done, D-020; CI and polish left)
 - [ ] M10 — Bonus: Gemini + Groq providers
 - [ ] M11 — README, final plan, 3-minute walkthrough video
 

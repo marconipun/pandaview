@@ -1,0 +1,40 @@
+# Render Blueprint for the PandaView API (D-020). Secrets are marked sync: false:
+# Render asks for them once in its dashboard; they are never stored in git.
+services:
+  - type: web
+    name: pandaview-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Update the database, load the demo data (safe to repeat), then start the API.
+    startCommand: alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENVIRONMENT
+        value: production
+      - key: SHOW_DEMO_ACCOUNTS
+        value: "true"
+      - key: FRONTEND_ORIGIN
+        value: https://pandaview.vercel.app
+      - key: API_BASE_URL
+        value: https://pandaview-api.onrender.com
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_BUCKET
+        value: pandaview-media
+      # The free Supabase plan stores files up to 50 MB each.
+      - key: MAX_VIDEO_MB
+        value: "50"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
