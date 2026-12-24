@@ -8,7 +8,7 @@
 - [x] M4 — Processing jobs + mock analysis + room allocation with confidence
 - [x] M5 — Allocation correction UI
 - [x] M6 — Findings review: edit / add / delete
-- [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
+- [x] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015, D-023)
 - [x] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [x] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [x] M9 — Mobile polish, tests, CI, deployment (deployment brought forward, D-020)
@@ -176,7 +176,26 @@
   - Desktop unchanged: the size of all 147 buttons and links on six pages was measured before and after, identical.
   - Also checked at phone size: the request-quotes dialog, the public report page and signing.
 
+- M6b finished — People page (D-015, D-023):
+  - Managers have a **People** page (top menu) listing their own landlords and tradespeople: status (invited, active,
+    paused), contact, trade, which of their properties a landlord is linked to, and a private note only they see.
+  - **Add person:** role, name, email, phone, trade and a note. PandaView creates the account and shows a one-time
+    sign-in link (copy, or the phone's share sheet). The person opens it, chooses a password and is signed in; the
+    link then stops working. Links last 7 days; a new one cancels the old. Nothing is emailed.
+  - An email that already has a landlord or tradesperson account is linked, not duplicated; a manager's email or a
+    different role is refused.
+  - Three safety rules: once someone has set a password, no new link can be made and only they change their name,
+    email and phone (the manager keeps only the note); pausing affects only that manager (hidden from their lists,
+    and the tradesperson loses that manager's jobs until resumed); a landlord linked to a property can't be paused or
+    removed until unlinked.
+  - Property landlord and quote tradespeople pickers list only the manager's own active people, with a link to the
+    People page when empty. The server checks the same on save.
+  - Migration 0008 adds `manager_people`, `invites`, `users.created_by` and `users.activated_at`, and links existing
+    managers to existing landlords and tradespeople so the demo keeps working.
+  - 9 more backend tests (147 total). Checked in the browser: added a tradesperson, opened the link at phone size,
+    set a password and reached their dashboard; sent them a job, paused them (job gone, out of the picker), resumed;
+    the landlord's menu shows pause and remove locked while linked.
+
 **Next steps**
-1. M6b — People page: managers add landlords and tradespeople.
-2. M10 — Real AI model (bonus).
-3. Reset the demo data, then record the walkthrough video (M11).
+1. M10 — Real AI model (bonus).
+2. Reset the demo data, then record the walkthrough video (M11).

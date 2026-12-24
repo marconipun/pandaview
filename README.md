@@ -24,6 +24,7 @@ request trade quotes.
 | 6 | Edit, add and delete findings; nothing is shared automatically | Done |
 | 7 | Report: print/PDF, private share link, sign, revoke | Done |
 | 8 | Trade quotes: request, submit, compare, contact, accept | Done |
+|   | People: managers add their own landlords and tradespeople with a one-time sign-in link | Done |
 
 Also built, beyond the brief (which lists a marketing site as out of scope): a marketing page for the startup with a
 clickable sample inspection, and the PandaView logo and colours across the app.
@@ -32,7 +33,9 @@ clickable sample inspection, and the PandaView logo and colours across the app.
 - **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
   checks the rooms and findings, marks the inspection completed, then creates the report: prints it or saves it as PDF,
   and shares it with a private link that can be revoked. Sends findings to tradespeople for quotes, compares them,
-  messages or calls the tradespeople, recommends and accepts one, and marks the repair resolved.
+  messages or calls the tradespeople, recommends and accepts one, and marks the repair resolved. Adds their own
+  landlords and tradespeople on the **People** page: each gets a one-time link to set a password (copied or shared
+  from the phone; nothing is emailed), and can be paused or removed for that manager only (D-023).
 - **Landlord:** read-only. Sees their own properties and the uploaded photos and videos; sees the findings once the manager
   has completed the inspection, then reads and signs the report. Compares the quotes for their properties and can
   accept one (whoever accepts first decides, D-013).
@@ -109,7 +112,7 @@ Tables (SQLAlchemy models in `backend/app/models/`, migrations in `backend/alemb
 
 | Table | What it holds | Key columns |
 |---|---|---|
-| `users` | Everyone who signs in | email, password_hash, name, role (manager, landlord, trade), phone, trade_type |
+| `users` | Everyone who signs in | email, password_hash, name, role (manager, landlord, trade), phone, trade_type, created_by, activated_at (empty until the password is set) |
 | `properties` | A managed property | manager_id → users, landlord_id → users (optional), name, address |
 | `rooms` | Rooms of a property | property_id, name, kind (kitchen, bedroom…), sort_order |
 | `photos` | Reference photos of the property and its rooms | property_id, room_id, storage_key, thumb_key, is_cover |
@@ -125,12 +128,17 @@ Tables (SQLAlchemy models in `backend/app/models/`, migrations in `backend/alemb
 | `quote_invites` | Tradespeople asked to quote | request_id, trade_id |
 | `quotes` | A tradesperson's price | request_id, trade_id, amount_pence, days, earliest_start, message, status (submitted, withdrawn, accepted, declined), recommended |
 | `quote_messages` | Manager ↔ tradesperson messages per request | request_id, trade_id, sender_id, body |
+| `manager_people` | A manager's own landlords and tradespeople | manager_id, person_id, note (private), paused_at |
+| `invites` | One-time sign-in links for new people | user_id, token_hash (SHA-256 only), expires_at, used_at, created_by |
 
 Deleting a property removes everything under it, including the stored files.
 
 ## Security in short
 - Every route checks the role and ownership in the API; anything a user may not see answers 404, so ids don't leak.
-- Landlords see no AI output until the manager completes the inspection; tradespeople see only jobs sent to them.
+- Landlords see no AI output until the manager completes the inspection; tradespeople see only jobs sent to them, by
+  managers who haven't paused them. Managers see only their own people.
+- Sign-in links for new people are one-time, expire after 7 days and are stored only as hashes. Once someone has set
+  a password, only they can change their name, email and phone.
 - Files are private and served through short-lived signed links. Share-link tokens are random (256 bits) and stored
   only as hashes. Uploads are checked (type, size, length) and images are re-encoded.
 - No keys in the code or the website: secrets are environment variables on Render (`backend/.env.example` lists them).
@@ -165,10 +173,9 @@ re-running costs nothing (D-007, D-016).
 
 ## Limitations and next steps
 - The AI is simulated: rooms are matched by picture similarity and findings come from a catalogue, not from the picture.
-- Not built yet: a People page for adding landlords and tradespeople (M6b). Until then managers can invite only the
-  demo tradespeople.
+- People: sign-in links are not emailed (the manager copies or shares them), and there is no password reset yet.
 - Quotes: no payments, no emails or texts (the app shows phone and email to tap), and no quote documents (D-022).
-- No registration; only the demo accounts exist.
+- No self-registration: managers are the demo accounts; landlords and tradespeople join through a manager.
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
 - Report links are not emailed: the manager copies the link or shares it from their phone. Signing records that someone
   read the report; it is not a legally binding e-signature (D-021).
@@ -179,12 +186,12 @@ re-running costs nothing (D-007, D-016).
 ## What I would build next
 1. **A real vision model** behind `AnalysisProvider` (for example Gemini Flash, with a second provider as fallback), with
    per-room summaries of approved findings sent instead of old photos to keep cost down (D-007).
-2. **People page** (M6b): managers add and link their own landlords and tradespeople, instead of demo accounts only.
-3. **Email or text notifications** for new quote requests, quotes, accepted quotes and shared reports.
-4. **A browser test of the full journey** in CI, next to the server tests (CI itself is built).
-5. **Uploads straight to storage** from the phone, and video compression, for long walkthroughs on slow connections.
-6. **Reopening a completed inspection** with a new report version, and a history of changes to findings.
-7. Optional, if wanted: the tenant portal described below (M12).
+2. **Email or text notifications** for new quote requests, quotes, accepted quotes, shared reports and sign-in links,
+   plus password reset.
+3. **A browser test of the full journey** in CI, next to the server tests (CI itself is built).
+4. **Uploads straight to storage** from the phone, and video compression, for long walkthroughs on slow connections.
+5. **Reopening a completed inspection** with a new report version, and a history of changes to findings.
+6. Optional, if wanted: the tenant portal described below (M12).
 
 ## Suggested upgrades (beyond the MVP)
 Ideas for the full product. None of this is built, and it is not part of the assessment brief. It is kept as optional task

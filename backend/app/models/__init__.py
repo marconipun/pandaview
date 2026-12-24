@@ -20,6 +20,7 @@ from app.models.property import (
     Room,
     RoomKind,
 )
+from app.models.people import Invite, ManagerPerson
 from app.models.quote import Quote, QuoteInvite, QuoteMessage, QuoteRequest
 from app.models.report import Report, ShareLink, Signature
 from app.models.user import Role, User
@@ -34,8 +35,10 @@ __all__ = [
     "RoomSource",
     "Severity",
     "Inspection",
+    "Invite",
     "InspectionStatus",
     "InspectionType",
+    "ManagerPerson",
     "Media",
     "MediaKind",
     "MediaStatus",

@@ -45,6 +45,6 @@ repeat. Answers are validated before saving and cached by picture and model vers
 by implementing the same two methods; nothing in the report or pages is hard-coded.
 
 ## Left out
-A real AI model (the mock is swappable), emails and texts, payments, quote documents, managers adding their own
-people (demo accounts only), reopening a completed inspection, legally binding e-signatures, and a native app. A
+A real AI model (the mock is swappable), emails and texts (sign-in links for new people are copied or shared),
+payments, quote documents, password reset, reopening a completed inspection, legally binding e-signatures, and a native app. A
 marketing page was added for the startup, beyond the brief.

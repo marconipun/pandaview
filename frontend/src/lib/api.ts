@@ -41,6 +41,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       const body = await res.json()
       if (typeof body.detail === 'string') message = body.detail
+      // Validation errors come as a list: show the first in plain words.
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg) {
+        const field = String(body.detail[0].loc?.at(-1) ?? '')
+        message = field === 'email' ? 'Enter a valid email address' : `${field.replace(/_/g, ' ')}: ${body.detail[0].msg}`
+      }
     } catch {
       /* response had no JSON body */
     }

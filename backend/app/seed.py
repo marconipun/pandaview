@@ -19,13 +19,16 @@ from app.models import (
     InspectionStatus,
     InspectionType,
     Media,
+    ManagerPerson,
     MediaStatus,
     Photo,
     Property,
     Room,
+    Role,
     RoomKind,
     User,
 )
+from app.people import link_of
 from app.photos import store_photo
 from app.security import hash_password
 
@@ -42,6 +45,13 @@ def seed_demo_users(db: Session) -> int:
         user.role = data["role"]
         user.phone = data.get("phone")
         user.trade_type = data.get("trade_type")
+    db.flush()
+    # The demo manager works with the demo landlord and tradespeople (their People page list).
+    manager = db.scalar(select(User).where(User.email == "manager@pandaview.demo"))
+    for data in DEMO_USERS:
+        person = db.scalar(select(User).where(User.email == data["email"]))
+        if person.role != Role.manager and manager is not None and link_of(db, manager.id, person.id) is None:
+            db.add(ManagerPerson(manager_id=manager.id, person_id=person.id))
     db.commit()
     return created
 

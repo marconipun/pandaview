@@ -348,6 +348,12 @@ export const FINDING_STATUS_LABELS: Record<FindingStatus, string> = {
 export const TRADE_TYPE_LABELS: Record<string, string> = {
   plumbing: 'Plumbing',
   electrical: 'Electrical',
+  gas: 'Gas and heating',
+  carpentry: 'Carpentry',
+  roofing: 'Roofing',
+  decorating: 'Painting and decorating',
+  cleaning: 'Cleaning',
+  general: 'General maintenance',
 }
 
 export interface Trade {
@@ -457,3 +463,58 @@ export interface QuoteInput {
 export const tradeLabel = (t: Pick<Trade, 'trade_type'>) =>
   t.trade_type ? (TRADE_TYPE_LABELS[t.trade_type] ?? t.trade_type) : 'Tradesperson'
 
+
+// ---------- People (M6b) ----------
+export type PersonStatus = 'invited' | 'active' | 'paused'
+
+export interface PersonRow {
+  id: number
+  name: string
+  email: string
+  role: 'landlord' | 'trade'
+  phone: string | null
+  trade_type: string | null
+  /** The manager's own private note. */
+  note: string | null
+  status: PersonStatus
+  added_by_me: boolean
+  /** Name, email, phone and trade: only for people I added who haven't set a password yet. */
+  can_edit: boolean
+  /** My properties this landlord is linked to. */
+  properties: string[]
+  added_at: string
+}
+
+export interface PersonInput {
+  role: 'landlord' | 'trade'
+  name: string
+  email: string
+  phone?: string | null
+  trade_type?: string | null
+  note?: string | null
+}
+
+export interface InviteLink {
+  invite_token: string
+  invite_expires_at: string
+}
+
+export interface PersonCreated {
+  person: PersonRow
+  invite_token: string | null
+  invite_expires_at: string | null
+  existing_account: boolean
+}
+
+export interface InviteInfo {
+  name: string
+  email: string
+  role: Role
+  invited_by: string | null
+}
+
+export const PERSON_STATUS_LABELS: Record<PersonStatus, string> = {
+  invited: 'Invited',
+  active: 'Active',
+  paused: 'Paused',
+}

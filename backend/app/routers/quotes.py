@@ -42,6 +42,7 @@ from app.models.quote import (
     REQUEST_ACCEPTED,
     REQUEST_OPEN,
 )
+from app.people import my_people, trade_request_ids, works_with
 from app.schemas.property import FindingOut
 from app.schemas.quote import (
     InviteOut,
@@ -95,8 +96,12 @@ def _invited(req: QuoteRequest, trade_id: int) -> bool:
 
 
 def _for_trade(db: Session, user: User, request_id: int) -> QuoteRequest:
+    """Invited, by a manager who still has them on their list (not paused or removed)."""
     req = db.get(QuoteRequest, request_id)
     if req is None or not _invited(req, user.id):
+        raise NOT_FOUND
+    _, _, prop = _parts(db, req)
+    if not works_with(db, prop.manager_id, user.id):
         raise NOT_FOUND
     return req
 
@@ -248,9 +253,8 @@ def job_out(db: Session, req: QuoteRequest, user: User) -> TradeJobOut:
 # ---------- Manager: tradespeople and requests ----------
 @router.get("/trades", response_model=list[TradeOut])
 def list_trades(user: User = Depends(manager), db: Session = Depends(get_db)) -> list[TradeOut]:
-    """Tradespeople the manager can invite. Until the People page (M6b) this is every tradesperson account."""
-    users = db.scalars(select(User).where(User.role == Role.trade).order_by(User.trade_type, User.name))
-    return [_trade_out(u, contact=False) for u in users]
+    """Tradespeople the manager can invite: their own, from the People page (not paused)."""
+    return [_trade_out(u, contact=False) for u in my_people(db, user.id, Role.trade)]
 
 
 @router.post("/findings/{finding_id}/quote-request", response_model=QuoteRequestOut)
@@ -265,7 +269,7 @@ def request_quotes(
     if insp.status != InspectionStatus.completed:
         raise _conflict("Complete the inspection before requesting quotes")
     trades = db.scalars(select(User).where(User.id.in_(body.trade_ids), User.role == Role.trade)).all()
-    if len(trades) != len(set(body.trade_ids)):
+    if len(trades) != len(set(body.trade_ids)) or not all(works_with(db, user.id, t.id) for t in trades):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Choose tradespeople from the list")
 
     req = db.scalar(select(QuoteRequest).where(QuoteRequest.finding_id == finding.id))
@@ -295,8 +299,7 @@ def list_requests(user: User = Depends(get_current_user), db: Session = Depends(
     if user.role == Role.trade:
         reqs = db.scalars(
             select(QuoteRequest)
-            .join(QuoteInvite, QuoteInvite.request_id == QuoteRequest.id)
-            .where(QuoteInvite.trade_id == user.id)
+            .where(QuoteRequest.id.in_(trade_request_ids(user.id)))
             .order_by(QuoteRequest.created_at.desc(), QuoteRequest.id.desc())
         ).all()
     else:

@@ -16,7 +16,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.scalar(select(User).where(User.email == body.email.lower()))
-    if user is None or not verify_password(body.password, user.password_hash):
+    # An invited person has no password until they open their link (activated_at is None).
+    if user is None or user.activated_at is None or not verify_password(body.password, user.password_hash):
         # Same message for unknown email and wrong password: don't reveal which.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
     token = create_access_token(user.id, user.role.value)

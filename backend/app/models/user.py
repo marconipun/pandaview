@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, String, func
+from sqlalchemy import DateTime, Enum, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -24,3 +24,7 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(40), default=None)
     trade_type: Mapped[str | None] = mapped_column(String(60), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # The manager who created this account on the People page (None for demo and seeded accounts).
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
+    # When the person set their own password; None = invited, can't sign in yet.
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())

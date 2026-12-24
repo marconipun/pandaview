@@ -1,4 +1,4 @@
-import { Building2, Hammer, LayoutDashboard } from 'lucide-react'
+import { Building2, Hammer, LayoutDashboard, Users } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/lib/auth'
@@ -18,6 +18,7 @@ const LINKS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['manager', 'landlord', 'trade'] },
   { to: '/properties', label: 'Properties', icon: Building2, roles: ['manager', 'landlord'], also: ['/inspections'] },
   { to: '/quotes', label: 'Quotes', icon: Hammer, roles: ['manager', 'landlord', 'trade'] },
+  { to: '/people', label: 'People', icon: Users, roles: ['manager'] },
 ]
 
 export function MainNav() {

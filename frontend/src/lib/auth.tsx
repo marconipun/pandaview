@@ -9,6 +9,8 @@ interface AuthState {
   /** True while the stored token is being checked on first load. */
   loading: boolean
   login: (email: string, password: string) => Promise<User>
+  /** Start a session from a token the server already issued (e.g. after setting a password from an invite link). */
+  startSession: (res: TokenResponse) => void
   logout: () => void
 }
 
@@ -39,13 +41,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user
   }, [queryClient])
 
+  const startSession = useCallback((res: TokenResponse) => {
+    queryClient.clear()
+    tokenStore.set(res.access_token)
+    setUser(res.user)
+  }, [queryClient])
+
   const logout = useCallback(() => {
     tokenStore.clear()
     queryClient.clear()
     setUser(null)
   }, [queryClient])
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo(
+    () => ({ user, loading, login, startSession, logout }),
+    [user, loading, login, startSession, logout],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

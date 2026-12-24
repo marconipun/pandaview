@@ -20,6 +20,7 @@ from app.models import (
     User,
 )
 from app.models.quote import QUOTE_SUBMITTED, REQUEST_OPEN
+from app.people import trade_request_ids
 from app.schemas.property import DashboardStats
 
 router = APIRouter(tags=["dashboard"])
@@ -83,13 +84,21 @@ def stats(user: User = Depends(get_current_user), db: Session = Depends(get_db))
 
 def _trade_stats(user: User, db: Session) -> DashboardStats:
     """New requests: open jobs this tradesperson was invited to and hasn't quoted. Quotes sent: their open quotes."""
-    quoted = select(Quote.request_id).where(Quote.trade_id == user.id, Quote.status == QUOTE_SUBMITTED)
+    mine = trade_request_ids(user.id)  # only managers who still work with them
+    quoted = select(Quote.request_id).where(
+        Quote.trade_id == user.id, Quote.status == QUOTE_SUBMITTED, Quote.request_id.in_(mine)
+    )
     new = (
         db.scalar(
             select(func.count())
             .select_from(QuoteInvite)
             .join(QuoteRequest, QuoteInvite.request_id == QuoteRequest.id)
-            .where(QuoteInvite.trade_id == user.id, QuoteRequest.status == REQUEST_OPEN, QuoteRequest.id.not_in(quoted))
+            .where(
+                QuoteInvite.trade_id == user.id,
+                QuoteRequest.status == REQUEST_OPEN,
+                QuoteRequest.id.in_(mine),
+                QuoteRequest.id.not_in(quoted),
+            )
         )
         or 0
     )

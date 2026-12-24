@@ -35,7 +35,7 @@ def get_current_user(
     except (jwt.PyJWTError, KeyError, ValueError):
         raise unauthorized from None
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or user.activated_at is None:
         raise unauthorized
     return user
 

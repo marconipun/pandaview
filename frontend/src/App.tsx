@@ -9,12 +9,14 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { InspectionPage } from '@/pages/InspectionPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { PeoplePage } from '@/pages/PeoplePage'
 import { PropertiesPage } from '@/pages/PropertiesPage'
 import { PropertyPage } from '@/pages/PropertyPage'
 import { PublicReportPage } from '@/pages/PublicReportPage'
 import { QuoteRequestPage } from '@/pages/QuoteRequestPage'
 import { QuotesPage } from '@/pages/QuotesPage'
 import { ReportPage } from '@/pages/ReportPage'
+import { WelcomePage } from '@/pages/WelcomePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -89,6 +91,16 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route
+              path="/people"
+              element={
+                <RequireAuth roles={['manager']}>
+                  <PeoplePage />
+                </RequireAuth>
+              }
+            />
+            {/* One-time link for a new landlord or tradesperson to set a password. */}
+            <Route path="/welcome/:token" element={<WelcomePage />} />
             {/* Shared report: read-only, no sign-in. */}
             <Route path="/r/:token" element={<PublicReportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

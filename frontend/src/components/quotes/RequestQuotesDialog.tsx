@@ -1,6 +1,6 @@
 import { Check, HardHat } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { FormField } from '@/components/common/FormField'
@@ -74,7 +74,16 @@ export function RequestQuotesDialog({ findingId, findingItem, trigger, invited =
         <div className="grid gap-4">
           <div role="group" aria-label="Tradespeople" className="grid gap-2">
             {isPending && <p className="text-sm text-muted-foreground">Loading tradespeople…</p>}
-            {!isPending && available.length === 0 && (
+            {!isPending && trades.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No tradespeople yet.{' '}
+                <Link to="/people" className="font-medium text-brand-strong underline-offset-4 hover:underline">
+                  Add them on the People page
+                </Link>
+                .
+              </p>
+            )}
+            {!isPending && trades.length > 0 && available.length === 0 && (
               <p className="text-sm text-muted-foreground">Everyone has been invited already.</p>
             )}
             {available.map((t) => {

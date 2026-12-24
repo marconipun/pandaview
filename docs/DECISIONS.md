@@ -240,3 +240,20 @@ D-015); emails or texts for each step (needs a mail provider; later); several re
 keep one and invite more people to it).
 **Not included:** payments, quote documents or photos from tradespeople, and inviting tradespeople who don't have an
 account yet (the People page, M6b).
+
+## D-023 — People: each manager's own list, one-time sign-in links, no emails
+**Date:** 2026-12-24
+**Decision:**
+- A `manager_people` table links a manager to each landlord and tradesperson they work with, with a private note and
+  a pause date. Landlord and tradesperson pickers, and the jobs a tradesperson sees, follow these links.
+- Adding a new email creates the account with no password (`activated_at` empty, so it can't sign in) and a one-time
+  link: a random 256-bit token, stored only as a SHA-256 hash, valid 7 days, used once. The manager copies or shares
+  it; PandaView sends nothing. Opening it sets the password and signs the person in.
+- An email that already has a landlord or tradesperson account is linked, not duplicated; another role is refused.
+- Safety: once a person has set a password, managers can't make new links for them or change their name, email or
+  phone (a manager could otherwise take over the account); pausing is per manager, so it never locks someone out of
+  other managers' work; a landlord linked to a property can't be paused or removed until unlinked.
+- Migration 0008 links every existing manager to every existing landlord and tradesperson, so nothing disappears.
+**Alternatives:** emailed invitations (needs a mail provider and domain; later); managers choosing the password
+(they would know it); a global "disable account" switch (one manager could lock someone out for everyone).
+**Not included:** emails, self-registration, password reset, and removing an account entirely.

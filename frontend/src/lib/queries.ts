@@ -15,7 +15,12 @@ import type {
   InspectionStatus,
   InspectionType,
   Media,
+  InviteInfo,
+  InviteLink,
   Person,
+  PersonCreated,
+  PersonInput,
+  PersonRow,
   Photo,
   PropertyDetail,
   PropertyListItem,
@@ -47,6 +52,8 @@ export const keys = {
   trades: ['trades'] as const,
   quoteRequests: ['quote-requests'] as const,
   quoteRequest: (id: number) => ['quote-requests', id] as const,
+  people: ['people'] as const,
+  invite: (token: string) => ['invite', token] as const,
 }
 
 // ---------- Reads ----------
@@ -380,3 +387,50 @@ export function useSendQuoteMessage(requestId: number) {
     onSuccess,
   })
 }
+
+// ---------- People (M6b) ----------
+export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: () => api<PersonRow[]>('/people') })
+
+/** People changes also change who can be picked as a landlord or for quotes. */
+function useRefreshPeople() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.people })
+    qc.invalidateQueries({ queryKey: keys.landlords })
+    qc.invalidateQueries({ queryKey: keys.trades })
+  }
+}
+
+export function useAddPerson() {
+  const onSuccess = useRefreshPeople()
+  return useMutation({ mutationFn: (body: PersonInput) => post<PersonCreated>('/people', body), onSuccess })
+}
+
+export function useUpdatePerson() {
+  const onSuccess = useRefreshPeople()
+  return useMutation({
+    mutationFn: ({ id, ...body }: Partial<PersonInput> & { id: number }) => patch<PersonRow>(`/people/${id}`, body),
+    onSuccess,
+  })
+}
+
+export function useNewInviteLink() {
+  return useMutation({ mutationFn: (id: number) => post<InviteLink>(`/people/${id}/invite`, {}) })
+}
+
+export function usePausePerson() {
+  const onSuccess = useRefreshPeople()
+  return useMutation({
+    mutationFn: ({ id, pause }: { id: number; pause: boolean }) =>
+      post<PersonRow>(`/people/${id}/${pause ? 'pause' : 'resume'}`, {}),
+    onSuccess,
+  })
+}
+
+export function useRemovePerson() {
+  const onSuccess = useRefreshPeople()
+  return useMutation({ mutationFn: (id: number) => del(`/people/${id}`), onSuccess })
+}
+
+export const useInvite = (token: string) =>
+  useQuery({ queryKey: keys.invite(token), queryFn: () => api<InviteInfo>(`/public/invites/${token}`) })

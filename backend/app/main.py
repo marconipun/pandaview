@@ -4,7 +4,20 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import analysis, auth, dashboard, findings, health, inspections, media, photos, properties, quotes, reports
+from app.routers import (
+    analysis,
+    auth,
+    dashboard,
+    findings,
+    health,
+    inspections,
+    media,
+    people,
+    photos,
+    properties,
+    quotes,
+    reports,
+)
 
 
 def create_app() -> FastAPI:
@@ -43,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(findings.router)
     app.include_router(reports.router)
     app.include_router(quotes.router)
+    app.include_router(people.router)
     return app
 
 

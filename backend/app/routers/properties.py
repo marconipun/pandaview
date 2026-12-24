@@ -7,6 +7,7 @@ from app.db import get_db
 from app.deps import require_roles
 from app.models import InspectionStatus, Property, Role, Room, RoomKind, User
 from app.media import delete_media_files
+from app.people import my_people, works_with
 from app.photos import cover_of, delete_files, photo_out
 from app.routers.reports import signature_keys
 from app.storage import get_storage
@@ -38,9 +39,10 @@ STARTER_ROOMS = [
 OPEN_STATUSES = {InspectionStatus.draft, InspectionStatus.in_progress, InspectionStatus.in_review}
 
 
-def _landlord_or_422(db: Session, landlord_id: int) -> User:
+def _landlord_or_422(db: Session, landlord_id: int, me: User) -> User:
+    """Only a landlord on this manager's own list (People page, not paused)."""
     landlord = db.get(User, landlord_id)
-    if landlord is None or landlord.role != Role.landlord:
+    if landlord is None or landlord.role != Role.landlord or not works_with(db, me.id, landlord.id):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown landlord")
     return landlord
 
@@ -90,7 +92,7 @@ def list_properties(user: User = Depends(reader), db: Session = Depends(get_db))
 @router.post("/properties", response_model=PropertyDetail, status_code=status.HTTP_201_CREATED)
 def create_property(body: PropertyIn, user: User = Depends(manager), db: Session = Depends(get_db)) -> PropertyDetail:
     if body.landlord_id is not None:
-        _landlord_or_422(db, body.landlord_id)
+        _landlord_or_422(db, body.landlord_id, user)
     prop = Property(name=body.name.strip(), address=body.address.strip(), manager_id=user.id, landlord_id=body.landlord_id)
     rooms = STARTER_ROOMS if body.rooms is None else body.rooms
     prop.rooms = [Room(name=r.name.strip(), kind=r.kind, sort_order=i) for i, r in enumerate(rooms)]
@@ -117,7 +119,7 @@ def update_property(
     if body.clear_landlord:
         prop.landlord_id = None
     elif body.landlord_id is not None:
-        prop.landlord_id = _landlord_or_422(db, body.landlord_id).id
+        prop.landlord_id = _landlord_or_422(db, body.landlord_id, user).id
     db.commit()
     db.refresh(prop)
     return _detail(db, prop)
@@ -140,9 +142,9 @@ def delete_property(property_id: int, user: User = Depends(manager), db: Session
 
 
 @router.get("/landlords", response_model=list[PersonOut])
-def list_landlords(_: User = Depends(manager), db: Session = Depends(get_db)) -> list[User]:
-    """Landlords a manager can link to a property."""
-    return list(db.scalars(select(User).where(User.role == Role.landlord).order_by(User.name)))
+def list_landlords(user: User = Depends(manager), db: Session = Depends(get_db)) -> list[User]:
+    """Landlords a manager can link to a property: their own, from the People page."""
+    return my_people(db, user.id, Role.landlord)
 
 
 # ---------- Rooms ----------
