@@ -154,9 +154,11 @@ class Pipeline:
         real_rooms = [r for r in refs if r.id is not None]
 
         self._step("Sorting into rooms", 30)
+        # A real model gets the full picture (it needs the detail); the mock keeps the thumbnail it was built on.
+        full = isinstance(self.provider, FallbackProvider)
         images: dict[int, bytes] = {}
         for i, m in enumerate(items):
-            image = images[m.id] = self.storage.read(m.thumb_key)
+            image = images[m.id] = self.storage.read(m.storage_key if full else m.thumb_key)
             m.content_hash = hashlib.sha256(image).hexdigest()
             if m.room_source != RoomSource.human:
                 alloc = self.provider.allocate(image, refs)

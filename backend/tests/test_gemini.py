@@ -147,8 +147,18 @@ def test_whole_analysis_with_gemini_then_limit(client, manager, monkeypatch, ses
     get_settings.cache_clear()
     calls = {"n": 0}
 
+    seen_sizes: list[int] = []
+
     def handler(request):
+        import base64
+        import io
+
+        from PIL import Image
+
         calls["n"] += 1
+        for part in json.loads(request.content)["contents"][0]["parts"][-2:]:
+            if "inline_data" in part:
+                seen_sizes.append(max(Image.open(io.BytesIO(base64.b64decode(part["inline_data"]["data"]))).size))
         if calls["n"] == 1:
             body = json.loads(request.content)
             n_places = sum(1 for p in body["contents"][0]["parts"] if p.get("text", "").startswith("Place "))
@@ -174,5 +184,18 @@ def test_whole_analysis_with_gemini_then_limit(client, manager, monkeypatch, ses
     assert insp["analysis"]["status"] == "ready", insp["analysis"]
     assert "Gemini free limit reached: the demo AI answered" in insp["analysis"]["summary"]
     assert any(f["item"] == "Under-sink pipe" for f in insp["findings"])
+    assert seen_sizes and max(seen_sizes) > 480  # Gemini was sent the full picture, not the 480 px thumbnail
     with session_factory() as s:
         assert s.get(AnalysisJob, job["id"]).provider == "gemini+mock"
+
+
+def test_gemini_gets_the_full_picture_shrunk_to_1024():
+    import base64
+    import io
+
+    from PIL import Image
+
+    gemini, sent = fake(answer({"findings": []}))
+    gemini.find_issues(picture("red", size=(3000, 2000)), None)
+    data = next(p for p in sent[0]["body"]["contents"][0]["parts"] if "inline_data" in p)["inline_data"]["data"]
+    assert Image.open(io.BytesIO(base64.b64decode(data))).size == (1024, 683)

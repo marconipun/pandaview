@@ -11,6 +11,7 @@
 
 import base64
 import hashlib
+import io
 import json
 import logging
 import re
@@ -18,6 +19,7 @@ import threading
 import time
 
 import httpx
+from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
 from app.analysis.types import Allocation, FindingDraft, RoomRef
@@ -74,13 +76,16 @@ _COMBINED_SCHEMA = {
     "required": ["place", "confidence", "findings"],
 }
 
-_RULES = """You are a careful UK residential property inspector.
-Report only maintenance or condition issues that are clearly visible in the picture: damage, damp,
-mould, leaks, wear, safety hazards, missing or broken fittings, dirt beyond normal use.
-Do not guess about things you cannot see, do not report normal furniture or decor, and return an
-empty list when nothing is wrong. Severity: low = cosmetic, medium = needs fixing soon,
-high = causing damage or a safety risk, urgent = immediate danger (gas, exposed wiring, major leak).
-Write short, plain British English."""
+_RULES = """You are a careful UK residential property inspector writing an inspection report.
+Look closely at every surface: walls, ceilings, floors and carpets, doors, windows, radiators,
+sockets, fittings and appliances. Report every condition issue you can see, including minor ones:
+marks, scuffs, stains, chips, cracks, wear, damp, mould, leaks, loose, missing or broken fittings,
+and tenant-care issues an inspector would note (clothes drying on radiators, items blocking heaters
+or exits, clutter, poor cleanliness, possible fire or trip hazards).
+Do not invent things you cannot see and do not report normal furniture or decor. Return an empty
+list only when the area is genuinely in good order. Severity: low = cosmetic or advice,
+medium = needs fixing soon, high = causing damage or a safety risk, urgent = immediate danger
+(gas, exposed wiring, major leak). Write short, plain British English."""
 
 
 class _Combined(BaseModel):
@@ -103,8 +108,23 @@ def _clamp(findings: list[dict]) -> list[FindingDraft]:
     return out
 
 
+def _shrink(data: bytes, longest: int = 1024) -> bytes:
+    """Large enough to see small damage, small enough to keep each request light."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        if max(img.size) <= longest and img.format == "JPEG":
+            return data
+        img = img.convert("RGB")
+        img.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=85)
+        return out.getvalue()
+    except OSError:
+        return data
+
+
 def _image(data: bytes) -> dict:
-    return {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(data).decode()}}
+    return {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(_shrink(data)).decode()}}
 
 
 def _retry_after(body: str) -> float:
@@ -114,7 +134,7 @@ def _retry_after(body: str) -> float:
 
 class GeminiProvider:
     name = "gemini"
-    prompt_version = "g1"
+    prompt_version = "g2"  # g2: inspector's checklist incl. minor and tenant-care issues; larger pictures
 
     # Shared by every instance in this process, so parallel jobs together respect the per-minute limit.
     _lock = threading.Lock()

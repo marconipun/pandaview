@@ -170,7 +170,9 @@ completes the inspection. A room the manager chose is never changed by the AI (D
 `find_issues` (findings). Two providers implement it:
 - **Gemini** (`analysis/gemini.py`, `ANALYSIS_PROVIDER=gemini`): each picture is sent once, with one reference photo
   per room, and Gemini answers the room, its confidence and up to 4 visible issues as JSON checked against a schema.
-  It is told to report only what it can see and to return nothing when nothing is wrong. Requests are spaced out to
+  It works from an inspector's checklist (damage, wear, damp, fittings, and tenant-care issues such as clothes on
+  radiators or blocked heaters), reports only what it can see, and returns nothing when the room is in good order.
+  It gets the full picture (up to 1024 px), not the thumbnail. Requests are spaced out to
   stay under the free per-minute limit; called over HTTPS with `httpx`, no SDK.
 - **Mock** (`analysis/mock.py`, the default and the fallback): compares pictures with the property's own room photos
   and picks findings from a catalogue of typical issues, offline and repeatable. The demo data is always made with it.

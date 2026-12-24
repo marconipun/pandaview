@@ -263,6 +263,8 @@ account yet (the People page, M6b).
 **Decision:**
 - `ANALYSIS_PROVIDER=gemini` uses Google Gemini (`gemini-3.5-flash-lite`, configurable with `GEMINI_MODEL`) through
   its REST API with `httpx`; no SDK. Answers are forced to JSON with a schema, trimmed and validated (D-007).
+- Gemini is sent the full picture shrunk to 1024 px (the mock keeps 480 px thumbnails, so demo data is unchanged), with
+  an inspector's checklist that includes minor and tenant-care issues but forbids inventing what isn't visible.
 - One request per picture: the picture, one reference photo per room and the list of rooms; Gemini returns the room,
   confidence and up to 4 issues. The issues are reused if the picture stays in a room of that type, otherwise asked again.
 - Requests are at least 4 s apart (15 a minute). A short "slow down" answer is waited out once; a used-up limit makes
