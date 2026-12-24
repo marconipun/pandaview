@@ -7,7 +7,7 @@ from app.config import Settings, get_settings
 from app.db import get_db
 from app.deps import require_roles
 from app.media import delete_media_files, media_out
-from app.models import AnalysisJob, Finding, Inspection, InspectionStatus, MediaKind, Role, RoomSource, User
+from app.models import AnalysisJob, Finding, Inspection, InspectionStatus, MediaKind, QuoteRequest, Role, RoomSource, User
 from app.routers.media import ready_media
 from app.schemas.property import (
     InspectionDetail,
@@ -85,11 +85,18 @@ def _detail(insp: Inspection, db: Session, user: User) -> InspectionDetail:
         db.scalars(select(Finding).where(Finding.inspection_id == insp.id)),
         key=lambda f: (SEVERITY_ORDER[f.severity.value], f.id),
     )
+    requests = dict(
+        db.execute(
+            select(QuoteRequest.finding_id, QuoteRequest.id).where(QuoteRequest.finding_id.in_([f.id for f in findings]))
+        ).all()
+    )
     return InspectionDetail(
         **_base(insp, settings),
         media=[media_out(m) for m in media],
         analysis=AnalysisJobOut.model_validate(job) if job else None,
-        findings=[FindingOut.model_validate(f) for f in findings],
+        findings=[
+            FindingOut.model_validate(f).model_copy(update={"quote_request_id": requests.get(f.id)}) for f in findings
+        ],
         unanalysed=sum(1 for m in media if m.kind != MediaKind.frame and m.analysed_at is None),
     )
 

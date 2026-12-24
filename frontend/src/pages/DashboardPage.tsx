@@ -14,23 +14,16 @@ import {
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { PlannedFeatureCard } from '@/components/dashboard/PlannedFeatureCard'
 import { StatTile } from '@/components/dashboard/StatTile'
 import { AppShell } from '@/components/layout/AppShell'
 import { PropertyCard } from '@/components/properties/PropertyCard'
+import { QuoteRequestList } from '@/components/quotes/QuoteRequestList'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
-import { useDashboardStats, useProperties, useReports } from '@/lib/queries'
+import { useDashboardStats, useProperties, useQuoteRequests, useReports } from '@/lib/queries'
 import { INSPECTION_TYPE_LABELS, type DashboardStats, type ReportListItem, type Role } from '@/lib/types'
 import { cn } from '@/lib/utils'
-
-interface Feature {
-  title: string
-  description: string
-  milestone: string
-  icon: LucideIcon
-}
 
 interface Stat {
   field: keyof DashboardStats
@@ -39,7 +32,7 @@ interface Stat {
   hint?: string
 }
 
-/** Counts come from /dashboard/stats; ones for later milestones stay 0 until then. */
+/** Counts come from /dashboard/stats. */
 const STATS: Record<Role, Stat[]> = {
   manager: [
     { field: 'properties', label: 'Properties', icon: Building2, hint: 'Under management' },
@@ -50,21 +43,11 @@ const STATS: Record<Role, Stat[]> = {
   landlord: [
     { field: 'properties', label: 'My properties', icon: Home, hint: 'Linked to your account' },
     { field: 'reports_to_sign', label: 'Reports to sign', icon: FileSignature },
+    { field: 'quotes_waiting', label: 'Quotes to review', icon: Hammer },
   ],
   trade: [
     { field: 'quote_requests', label: 'New requests', icon: Inbox, hint: 'Waiting for your quote' },
     { field: 'quotes_sent', label: 'Quotes sent', icon: Send },
-  ],
-}
-
-const FEATURES: Record<Role, Feature[]> = {
-  manager: [
-    { title: 'Trade quotes', description: 'Request, compare and accept quotes.', milestone: 'M8', icon: Hammer },
-  ],
-  landlord: [],
-  trade: [
-    { title: 'Quote requests', description: 'Jobs you have been invited to quote for.', milestone: 'M8', icon: Inbox },
-    { title: 'My quotes', description: 'Submit and update your quotes.', milestone: 'M8', icon: Send },
   ],
 }
 
@@ -117,6 +100,7 @@ export function DashboardPage() {
   const seesProperties = user?.role === 'manager' || user?.role === 'landlord'
   const { data: properties = [] } = useProperties(seesProperties)
   const { data: reports = [] } = useReports(seesProperties)
+  const { data: quotes = [] } = useQuoteRequests()
   if (!user) return null
 
   const stats = STATS[user.role]
@@ -128,11 +112,41 @@ export function DashboardPage() {
         <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{user.name.split(' ')[0]}, here's your overview</h1>
       </section>
 
-      <section className={`mt-8 grid grid-cols-2 gap-3 sm:gap-4 ${stats.length > 2 ? 'lg:grid-cols-4' : ''}`}>
+      <section className={`mt-8 grid grid-cols-2 gap-3 sm:gap-4 ${stats.length === 3 ? 'lg:grid-cols-3' : stats.length > 3 ? 'lg:grid-cols-4' : ''}`}>
         {stats.map((s, i) => (
           <StatTile key={s.field} label={s.label} icon={s.icon} hint={s.hint} value={counts ? counts[s.field] : '–'} tone={i === 0 ? 'dark' : 'light'} />
         ))}
       </section>
+
+      {(quotes.length > 0 || user.role === 'trade') && (
+        <section className="mt-10">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">{user.role === 'trade' ? 'Jobs to quote' : 'Trade quotes'}</h2>
+              <p className="text-sm text-muted-foreground">
+                {user.role === 'trade'
+                  ? 'Repairs property managers asked you to price.'
+                  : 'Repairs out for quotes, and the ones agreed.'}
+              </p>
+            </div>
+            {quotes.length > 4 && (
+              <Button variant="ghost" asChild>
+                <Link to="/quotes">
+                  View all
+                  <ArrowRight />
+                </Link>
+              </Button>
+            )}
+          </div>
+          {quotes.length ? (
+            <QuoteRequestList items={quotes.slice(0, 4)} isTrade={user.role === 'trade'} />
+          ) : (
+            <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
+              No jobs yet. Property managers will send you requests here.
+            </p>
+          )}
+        </section>
+      )}
 
       {seesProperties && reports.length > 0 && (
         <section className="mt-10">
@@ -170,17 +184,7 @@ export function DashboardPage() {
         </section>
       )}
 
-      {FEATURES[user.role].length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">Coming next</h2>
-          <p className="text-sm text-muted-foreground">These tools are on the way.</p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {FEATURES[user.role].map((f) => (
-              <PlannedFeatureCard key={f.title} {...f} />
-            ))}
-          </div>
-        </section>
-      )}
+
     </AppShell>
   )
 }

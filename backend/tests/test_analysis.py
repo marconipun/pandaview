@@ -341,3 +341,12 @@ def test_seed_analyses_the_demo_check_in(db):
     # The demo video is made from the room reference photos, so its frames are matched confidently.
     assert sum(1 for f in frames if f.room_id is not None and f.room_confidence >= 0.6) >= 3
     assert db.query(Finding).count() >= 1
+
+    # M8: the completed demo check-in gets one quote request with two quotes, once.
+    from app.models import QuoteRequest
+    from app.seed import seed_demo_quotes
+
+    assert seed_demo_quotes(db) == 1
+    assert seed_demo_quotes(db) == 0
+    req = db.query(QuoteRequest).one()
+    assert len(req.invites) == 2 and len(req.quotes) == 2

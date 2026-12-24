@@ -221,3 +221,22 @@ been run on Postgres locally; the first Render start runs them on Supabase.
 looks the same); storing tokens in plain text (simpler, but a leak would expose every link); a regenerated "live"
 report (could change after someone signed it).
 **Not included:** emailing the link (the manager copies or shares it), and e-signature providers.
+
+## D-022 — Trade quotes: one request per finding, private quotes, first acceptance wins
+**Date:** 2026-12-24
+**Decision:**
+- A finding of a completed inspection has at most one quote request. The manager invites tradespeople to it and can
+  invite more until a quote is accepted. Prices are stored in pence.
+- A tradesperson sees only requests they were invited to, only their own quote and their own messages. The property's
+  full address is shown to them once their quote is accepted; until then they see the property name and the room.
+- Contact is tap-to-call and tap-to-email from the stored phone and email, plus a private message thread per
+  tradesperson on each request (the landlord can read it, only the manager and that tradesperson write).
+- Accepting follows D-013: the manager or the linked landlord. The request is claimed with one conditional update
+  (`status = 'open'`), so two people accepting at once can't both win. Other quotes become "declined"; the finding
+  moves to "quote accepted", and the manager marks it "resolved" when the work is done.
+- Statuses are plain text columns, not database enums, so migration 0007 runs unchanged on SQLite and Postgres.
+**Alternatives:** an open marketplace where any tradesperson can quote (not wanted: managers choose their own people,
+D-015); emails or texts for each step (needs a mail provider; later); several requests per finding (simpler to
+keep one and invite more people to it).
+**Not included:** payments, quote documents or photos from tradespeople, and inviting tradespeople who don't have an
+account yet (the People page, M6b).

@@ -134,6 +134,8 @@ export interface Finding {
   evidence_timestamp_s: number | null
   created_at: string
   updated_at: string
+  /** The finding's quote request, on completed inspections (M8). */
+  quote_request_id?: number | null
 }
 
 /** What the manager fills in when adding or editing a finding. */
@@ -332,3 +334,126 @@ export interface SignInput {
   accepted: true
   signature_png?: string | null
 }
+
+// ---------- Trade quotes (M8) ----------
+export type FindingStatus = Finding['status']
+
+export const FINDING_STATUS_LABELS: Record<FindingStatus, string> = {
+  open: 'Open',
+  quote_requested: 'Quote requested',
+  quote_accepted: 'Quote accepted',
+  resolved: 'Resolved',
+}
+
+export const TRADE_TYPE_LABELS: Record<string, string> = {
+  plumbing: 'Plumbing',
+  electrical: 'Electrical',
+}
+
+export interface Trade {
+  id: number
+  name: string
+  trade_type: string | null
+  phone: string | null
+  email: string | null
+}
+
+export type QuoteStatus = 'submitted' | 'withdrawn' | 'accepted' | 'declined'
+
+export interface Quote {
+  id: number
+  trade_id: number
+  amount_pence: number
+  days: number
+  earliest_start: string | null
+  message: string | null
+  status: QuoteStatus
+  recommended: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface QuoteMessage {
+  id: number
+  sender_name: string
+  from_trade: boolean
+  body: string
+  created_at: string
+}
+
+export interface JobFinding {
+  id: number
+  item: string
+  condition: string
+  severity: Severity
+  recommended_action: string
+  room_name: string
+  evidence: ReportEvidence | null
+}
+
+export interface QuoteInvite {
+  trade: Trade
+  quote: Quote | null
+  messages: QuoteMessage[]
+}
+
+/** A quote request as the manager or landlord sees it. */
+export interface QuoteRequest {
+  id: number
+  status: 'open' | 'accepted'
+  property_id: number
+  property_name: string
+  inspection_id: number
+  finding: JobFinding
+  note: string | null
+  needed_by: string | null
+  created_at: string
+  accepted_by_name: string | null
+  accepted_at: string | null
+  invites: QuoteInvite[]
+  can_manage: boolean
+  can_accept: boolean
+  finding_status: FindingStatus
+}
+
+/** A quote request as an invited tradesperson sees it. */
+export interface TradeJob {
+  id: number
+  status: 'open' | 'accepted'
+  property_name: string
+  /** Shown once their quote is accepted. */
+  address: string | null
+  finding: JobFinding
+  note: string | null
+  needed_by: string | null
+  created_at: string
+  manager: Trade
+  quote: Quote | null
+  messages: QuoteMessage[]
+  outcome: 'waiting' | 'accepted' | 'declined'
+}
+
+export interface QuoteRequestListItem {
+  id: number
+  status: 'open' | 'accepted'
+  property_name: string
+  item: string
+  severity: Severity
+  room_name: string
+  created_at: string
+  quotes: number
+  lowest_pence: number | null
+  needs_you: boolean
+  label: string
+}
+
+export interface QuoteInput {
+  amount_pence: number
+  days: number
+  earliest_start?: string | null
+  message?: string | null
+}
+
+export const tradeLabel = (t: Pick<Trade, 'trade_type'>) =>
+  t.trade_type ? (TRADE_TYPE_LABELS[t.trade_type] ?? t.trade_type) : 'Tradesperson'
+

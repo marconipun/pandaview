@@ -19,6 +19,10 @@ import type {
   Photo,
   PropertyDetail,
   PropertyListItem,
+  QuoteInput,
+  QuoteMessage,
+  QuoteRequest,
+  QuoteRequestListItem,
   Report,
   ReportListItem,
   Room,
@@ -26,6 +30,8 @@ import type {
   ShareLink,
   ShareLinkCreated,
   SignInput,
+  Trade,
+  TradeJob,
 } from '@/lib/types'
 
 export const keys = {
@@ -38,6 +44,9 @@ export const keys = {
   report: (id: number) => ['reports', id] as const,
   inspectionReport: (inspectionId: number) => ['reports', 'inspection', inspectionId] as const,
   publicReport: (token: string) => ['public-report', token] as const,
+  trades: ['trades'] as const,
+  quoteRequests: ['quote-requests'] as const,
+  quoteRequest: (id: number) => ['quote-requests', id] as const,
 }
 
 // ---------- Reads ----------
@@ -300,5 +309,74 @@ export function useSignPublicReport(token: string) {
   return useMutation({
     mutationFn: (body: SignInput) => post<Report>(`/public/reports/${token}/sign`, body),
     onSuccess: (report) => qc.setQueryData(keys.publicReport(token), report),
+  })
+}
+
+// ---------- Trade quotes (M8) ----------
+export const useTrades = (enabled = true) =>
+  useQuery({ queryKey: keys.trades, queryFn: () => api<Trade[]>('/trades'), enabled })
+
+export const useQuoteRequests = (enabled = true) =>
+  useQuery({ queryKey: keys.quoteRequests, queryFn: () => api<QuoteRequestListItem[]>('/quote-requests'), enabled })
+
+/** The manager and landlord get the full request; a tradesperson gets their own view of the job. */
+export const useQuoteRequest = <T extends QuoteRequest | TradeJob>(id: number) =>
+  useQuery({ queryKey: keys.quoteRequest(id), queryFn: () => api<T>(`/quote-requests/${id}`) })
+
+function useRefreshQuotes() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.quoteRequests })
+    qc.invalidateQueries({ queryKey: ['inspections'] })
+    qc.invalidateQueries({ queryKey: keys.stats })
+  }
+}
+
+export function useRequestQuotes(findingId: number) {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({
+    mutationFn: (body: { trade_ids: number[]; note?: string | null; needed_by?: string | null }) =>
+      post<QuoteRequest>(`/findings/${findingId}/quote-request`, body),
+    onSuccess,
+  })
+}
+
+export function useSendQuote(requestId: number) {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({
+    mutationFn: (body: QuoteInput) => put<TradeJob>(`/quote-requests/${requestId}/my-quote`, body),
+    onSuccess,
+  })
+}
+
+export function useWithdrawQuote(requestId: number) {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({
+    mutationFn: () => post<TradeJob>(`/quote-requests/${requestId}/my-quote/withdraw`, {}),
+    onSuccess,
+  })
+}
+
+export function useRecommendQuote() {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({ mutationFn: (quoteId: number) => post<QuoteRequest>(`/quotes/${quoteId}/recommend`, {}), onSuccess })
+}
+
+export function useAcceptQuote() {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({ mutationFn: (quoteId: number) => post<QuoteRequest>(`/quotes/${quoteId}/accept`, {}), onSuccess })
+}
+
+export function useResolveFinding() {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({ mutationFn: (findingId: number) => post<Finding>(`/findings/${findingId}/resolve`, {}), onSuccess })
+}
+
+export function useSendQuoteMessage(requestId: number) {
+  const onSuccess = useRefreshQuotes()
+  return useMutation({
+    mutationFn: (body: { body: string; trade_id?: number }) =>
+      post<QuoteMessage[]>(`/quote-requests/${requestId}/messages`, body),
+    onSuccess,
   })
 }

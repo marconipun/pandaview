@@ -10,7 +10,7 @@
 - [x] M6 — Findings review: edit / add / delete
 - [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
 - [x] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
-- [ ] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
+- [x] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [ ] M9 — Mobile polish, tests, CI, deployment (deployment brought forward and done, D-020; CI and polish left)
 - [ ] M10 — Bonus: Gemini + Groq providers
 - [ ] M11 — README, final plan, 3-minute walkthrough video
@@ -148,6 +148,23 @@
   - Checked in the browser on desktop and phone: create, share, open without signing in, sign, revoke, landlord
     signing, and the printed PDF.
 
+- M8 finished — trade quotes (D-013, D-022):
+  - On a completed inspection each finding shows its repair status. The manager presses **Request quotes**, picks
+    tradespeople and adds an optional note and "needed by" date; more can be invited later.
+  - Tradesperson: a "Jobs to quote" list and dashboard counts. A job shows only that issue with its evidence photo,
+    the note and the manager's contact details. They send, change or withdraw a price (£), days, earliest start and a
+    message, and never see other quotes. The full address appears once their quote is accepted.
+  - Compare (`/quotes/:id`): quotes side by side, cheapest first, with tap-to-call and email. The manager can mark one
+    "Recommended" and message each tradesperson privately (the landlord can read the threads).
+  - Accept: the manager or the property's landlord; the first acceptance wins (claimed in one database statement), the
+    others are declined, who and when is recorded, and the finding moves to "quote accepted". The manager then marks it
+    resolved.
+  - Dashboards: "Quotes waiting" (manager), "Quotes to review" (landlord), "New requests" and "Quotes sent" (trade).
+    The "Coming next" cards are gone: every planned tool is built.
+  - Demo data: the Flat 4 check-in gets a smoke alarm request with two quotes (`seed_demo_quotes`).
+  - 8 more backend tests plus the seed check (138 total). Checked in the browser on desktop and phone as all four
+    demo users.
+
 **Next steps**
-1. M8 — trade quotes: request, submit, compare, accept.
-2. M6b — People page: managers add landlords and tradespeople.
+1. M6b — People page: managers add landlords and tradespeople.
+2. M9 — CI and mobile polish.

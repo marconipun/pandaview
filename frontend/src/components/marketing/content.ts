@@ -29,7 +29,6 @@ export const ROLES: { title: string; text: string; points: string[]; soon?: bool
     title: 'Tradespeople',
     text: 'Get clear repair requests, with pictures, and send your price.',
     points: ['See the problem before you quote', 'Send a quote from your phone', 'Know when it’s accepted'],
-    soon: true,
   },
 ]
 
@@ -62,6 +61,6 @@ export const QUESTIONS = [
   },
   {
     q: 'Is PandaView ready to use?',
-    a: 'It is an early version. You can try it with sample properties; the AI results in the demo are simulated. Reports and signing work; trade quotes are being built next.',
+    a: 'It is an early version. You can try it with sample properties; the AI results in the demo are simulated. Reports, signing and trade quotes all work.',
   },
 ]

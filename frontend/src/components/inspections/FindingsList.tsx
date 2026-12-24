@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { FindingQuoteAction } from '@/components/quotes/FindingQuoteAction'
 import { RoomKindIcon } from '@/components/properties/RoomKindIcon'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
@@ -22,10 +23,12 @@ interface FindingsListProps {
   rooms: Room[]
   /** The manager can edit and delete until the inspection is completed. */
   editable: boolean
+  /** On a completed inspection: show each finding's repair status and quotes (M8). */
+  quotes?: { isManager: boolean }
 }
 
 /** Findings grouped by room, each with its evidence photo or video moment. */
-export function FindingsList({ inspectionId, findings, media, rooms, editable }: FindingsListProps) {
+export function FindingsList({ inspectionId, findings, media, rooms, editable, quotes }: FindingsListProps) {
   const [open, setOpen] = useState<Media | null>(null)
   const remove = useDeleteFinding()
 
@@ -86,6 +89,7 @@ export function FindingsList({ inspectionId, findings, media, rooms, editable }:
                       {f.recommended_action}
                     </p>
                     <Origin finding={f} editable={editable} />
+                    {quotes && <FindingQuoteAction finding={f} isManager={quotes.isManager} />}
                   </div>
                   {editable && (
                     <div className="flex shrink-0 flex-col gap-1 sm:flex-row">

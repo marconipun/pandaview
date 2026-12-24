@@ -172,7 +172,7 @@ export function InspectionPage() {
               </h2>
               <p className="text-sm text-muted-foreground">
                 {insp.findings.length
-                  ? `${insp.findings.length} finding${insp.findings.length === 1 ? '' : 's'}${canEdit ? ' · the landlord sees them once you mark the inspection completed' : ''}`
+                  ? `${insp.findings.length} finding${insp.findings.length === 1 ? '' : 's'}${canEdit ? ' · the landlord sees them once you mark the inspection completed' : locked && isManager ? ' · request trade quotes for any repair' : ''}`
                   : insp.analysis?.status === 'ready'
                     ? 'No issues found'
                     : 'Nothing yet. Analyse the evidence, or add a finding yourself.'}
@@ -199,6 +199,7 @@ export function InspectionPage() {
               media={insp.media}
               rooms={insp.rooms}
               editable={canEdit}
+              quotes={locked ? { isManager } : undefined}
             />
           )}
         </section>

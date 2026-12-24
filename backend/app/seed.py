@@ -143,6 +143,56 @@ def seed_demo_analysis(db: Session) -> int:
     return run_pending(db) if queued else 0
 
 
+def seed_demo_quotes(db: Session) -> int:
+    """Give the demo check-in one quote request with two quotes, so comparing and accepting can be tried at once.
+    Only when the inspection is completed and has no quote request yet."""
+    from datetime import date, timedelta
+
+    from app.models import Finding, FindingStatus, Quote, QuoteInvite, QuoteRequest
+
+    manager = db.scalar(select(User).where(User.email == "manager@pandaview.demo"))
+    plumber = db.scalar(select(User).where(User.email == "plumber@pandaview.demo"))
+    electrician = db.scalar(select(User).where(User.email == "electrician@pandaview.demo"))
+    if not (manager and plumber and electrician):
+        return 0
+    for data in DEMO_PROPERTIES:
+        if not data.get("evidence"):
+            continue
+        prop = db.scalar(select(Property).where(Property.manager_id == manager.id, Property.name == data["name"]))
+        insp = prop.inspections[-1] if prop and prop.inspections else None
+        if insp is None or insp.status != InspectionStatus.completed:
+            continue
+        findings = db.scalars(select(Finding).where(Finding.inspection_id == insp.id).order_by(Finding.id)).all()
+        if not findings or db.scalar(
+            select(QuoteRequest.id).where(QuoteRequest.finding_id.in_([f.id for f in findings])).limit(1)
+        ):
+            continue
+        finding = next((f for f in findings if "smoke" in f.item.lower()), None) or next(
+            (f for f in findings if f.status == FindingStatus.open), None
+        )
+        if finding is None:
+            continue
+        start = date.today() + timedelta(days=3)
+        req = QuoteRequest(
+            finding_id=finding.id,
+            created_by=manager.id,
+            note="Tenant is home on weekday afternoons. Please quote for parts and labour.",
+            needed_by=date.today() + timedelta(days=14),
+        )
+        req.invites = [QuoteInvite(trade_id=plumber.id), QuoteInvite(trade_id=electrician.id)]
+        req.quotes = [
+            Quote(trade_id=electrician.id, amount_pence=9500, days=1, earliest_start=start, recommended=False,
+                  message="Mains-wired alarm with battery backup, fitted and tested. Certificate included."),
+            Quote(trade_id=plumber.id, amount_pence=6000, days=1, earliest_start=start + timedelta(days=4),
+                  recommended=False, message="Battery smoke alarm, supplied and fitted."),
+        ]
+        finding.status = FindingStatus.quote_requested
+        db.add(req)
+        db.commit()
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
     with SessionLocal() as session:
         n = seed_demo_users(session)
@@ -150,8 +200,10 @@ if __name__ == "__main__":
         ph = seed_demo_photos(session)
         ev = seed_demo_evidence(session)
         an = seed_demo_analysis(session)
+        qu = seed_demo_quotes(session)
     print(f"Demo users ready ({n} created). Password for all: {DEMO_PASSWORD}")
     print(f"Demo properties: {p} created" if p else "Demo properties: already present")
     print(f"Demo photos: {ph} added" if ph else "Demo photos: already present")
     print(f"Demo evidence: {ev} files added" if ev else "Demo evidence: already present")
     print(f"Demo analysis: {an} inspection(s) analysed" if an else "Demo analysis: already done")
+    print("Demo quotes: a request with two quotes added" if qu else "Demo quotes: already present or not needed")

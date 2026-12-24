@@ -20,6 +20,7 @@ from app.models.property import (
     Room,
     RoomKind,
 )
+from app.models.quote import Quote, QuoteInvite, QuoteMessage, QuoteRequest
 from app.models.report import Report, ShareLink, Signature
 from app.models.user import Role, User
 
@@ -40,6 +41,10 @@ __all__ = [
     "MediaStatus",
     "Photo",
     "Property",
+    "Quote",
+    "QuoteInvite",
+    "QuoteMessage",
+    "QuoteRequest",
     "Report",
     "Role",
     "Room",

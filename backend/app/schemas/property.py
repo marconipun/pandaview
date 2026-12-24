@@ -90,6 +90,7 @@ class FindingOut(ORMModel):
     evidence_timestamp_s: float | None
     created_at: datetime
     updated_at: datetime
+    quote_request_id: int | None = None  # set on completed inspections that have one (M8)
 
 
 Text120 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]

@@ -12,6 +12,8 @@ import { LoginPage } from '@/pages/LoginPage'
 import { PropertiesPage } from '@/pages/PropertiesPage'
 import { PropertyPage } from '@/pages/PropertyPage'
 import { PublicReportPage } from '@/pages/PublicReportPage'
+import { QuoteRequestPage } from '@/pages/QuoteRequestPage'
+import { QuotesPage } from '@/pages/QuotesPage'
 import { ReportPage } from '@/pages/ReportPage'
 
 const queryClient = new QueryClient({
@@ -68,6 +70,22 @@ export default function App() {
               element={
                 <RequireAuth roles={['manager', 'landlord']}>
                   <ReportPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/quotes"
+              element={
+                <RequireAuth>
+                  <QuotesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/quotes/:id"
+              element={
+                <RequireAuth>
+                  <QuoteRequestPage />
                 </RequireAuth>
               }
             />

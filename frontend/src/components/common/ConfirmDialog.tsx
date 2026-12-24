@@ -17,10 +17,19 @@ interface ConfirmDialogProps {
   description: ReactNode
   confirmLabel: string
   onConfirm: () => Promise<unknown>
+  /** "default" for a positive but final step, such as accepting a quote. */
+  confirmVariant?: 'destructive' | 'default'
 }
 
-/** "Are you sure?" dialog for destructive actions. */
-export function ConfirmDialog({ trigger, title, description, confirmLabel, onConfirm }: ConfirmDialogProps) {
+/** "Are you sure?" dialog for destructive or final actions. */
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  confirmVariant = 'destructive',
+}: ConfirmDialogProps) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -46,7 +55,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, onCon
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={confirm} disabled={busy}>
+          <Button variant={confirmVariant} onClick={confirm} disabled={busy}>
             {busy ? 'Working…' : confirmLabel}
           </Button>
         </DialogFooter>

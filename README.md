@@ -4,7 +4,7 @@ AI-assisted property inspections: upload a walkthrough video or room photos, hav
 allocated to rooms and findings drafted, review everything, then share a signable report and
 request trade quotes.
 
-> Status: in development. Steps 1 to 7 of the 8-step core journey work; trade quotes are next.
+> Status: in development. All 8 steps of the core journey work; next is the People page, CI and polish.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for the detailed log.
 
 ## What works so far
@@ -17,7 +17,7 @@ request trade quotes.
 | 5 | Draft findings per room with severity, action and photo or video-moment evidence | Done (simulated AI) |
 | 6 | Edit, add and delete findings; nothing is shared automatically | Done |
 | 7 | Report: print/PDF, private share link, sign, revoke | Done |
-| 8 | Trade quotes: request, submit, compare, contact, accept | Planned (M8) |
+| 8 | Trade quotes: request, submit, compare, contact, accept | Done |
 
 Also built: a marketing page with a clickable sample inspection and an "early pilot" section, and the PandaView logo and
 colours across the app.
@@ -25,10 +25,13 @@ colours across the app.
 ## How each role uses it
 - **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
   checks the rooms and findings, marks the inspection completed, then creates the report: prints it or saves it as PDF,
-  and shares it with a private link that can be revoked.
+  and shares it with a private link that can be revoked. Sends findings to tradespeople for quotes, compares them,
+  messages or calls the tradespeople, recommends and accepts one, and marks the repair resolved.
 - **Landlord:** read-only. Sees their own properties and the uploaded photos and videos; sees the findings once the manager
-  has completed the inspection, then reads and signs the report. Accepting quotes comes with M8.
-- **Tradesperson:** can sign in; receiving repair requests and sending quotes comes with M8.
+  has completed the inspection, then reads and signs the report. Compares the quotes for their properties and can
+  accept one (whoever accepts first decides, D-013).
+- **Tradesperson:** sees only the jobs sent to them, with the evidence photo. Sends, changes or withdraws a quote and
+  messages the manager; never sees other prices. Gets the full address once their quote is accepted.
 
 ## Repository layout
 ```
@@ -112,7 +115,9 @@ re-running costs nothing (D-007, D-016).
 
 ## Limitations and next steps
 - The AI is simulated: rooms are matched by picture similarity and findings come from a catalogue, not from the picture.
-- Not built yet: trade quotes (M8), a People page for adding landlords and tradespeople (M6b). Tradespeople can sign in but have nothing to do until M8.
+- Not built yet: a People page for adding landlords and tradespeople (M6b). Until then managers can invite only the
+  demo tradespeople.
+- Quotes: no payments, no emails or texts (the app shows phone and email to tap), and no quote documents (D-022).
 - No registration; only the demo accounts exist.
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
 - Report links are not emailed: the manager copies the link or shares it from their phone. Signing records that someone
@@ -121,7 +126,7 @@ re-running costs nothing (D-007, D-016).
   to 50 MB online. See [docs/DEPLOY.md](docs/DEPLOY.md).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
-**Next, in order:** M8 trade quotes · M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
+**Next, in order:** M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
 · M11 final plan and walkthrough video · M12 (optional) the suggested upgrade below.
 
 ## Suggested upgrades (beyond the MVP)
