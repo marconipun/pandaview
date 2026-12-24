@@ -46,7 +46,7 @@ export function SignForm({ defaultName = '', onSign }: SignFormProps) {
         Confirm you have read it. Your name, signature and the time are added to the report.
       </p>
       <div className="mt-5 grid gap-5">
-        <label className="flex items-start gap-3 text-sm">
+        <label className="-my-2 flex cursor-pointer items-start gap-3 py-2 text-sm">
           <input
             type="checkbox"
             checked={accepted}

@@ -11,7 +11,7 @@
 - [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
 - [x] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [x] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
-- [ ] M9 — Mobile polish, tests, CI, deployment (deployment brought forward and done, D-020; CI and polish left)
+- [x] M9 — Mobile polish, tests, CI, deployment (deployment brought forward, D-020)
 - [ ] M10 — Bonus: Gemini + Groq providers
 - [ ] M11 — README, final plan, 3-minute walkthrough video
 
@@ -165,6 +165,18 @@
   - 8 more backend tests plus the seed check (138 total). Checked in the browser on desktop and phone as all four
     demo users.
 
+- M9 finished — CI and phone polish:
+  - CI on GitHub (`.github/workflows/ci.yml`) on every push and pull request: the server tests; every migration on a
+    real Postgres 16, with the demo data loaded, then down to nothing and up again (the kind of problem that once
+    broke Render); and the website lint and production build.
+  - Phone sweep: every page opened at 375 px as each role (22 page views). Nothing ran off the side, but many
+    buttons and links were 20–28 px high. Now, on phones only, buttons, fields, dropdowns, the top menu, back links,
+    menu items and room filters are at least 36–40 px; the four small room buttons on a property became one "⋯"
+    menu. Phone minimums use `max-sm:min-h-*`, so a page's own bigger buttons are never shrunk.
+  - Desktop unchanged: the size of all 147 buttons and links on six pages was measured before and after, identical.
+  - Also checked at phone size: the request-quotes dialog, the public report page and signing.
+
 **Next steps**
 1. M6b — People page: managers add landlords and tradespeople.
-2. M9 — CI and mobile polish.
+2. M10 — Real AI model (bonus).
+3. Reset the demo data, then record the walkthrough video (M11).

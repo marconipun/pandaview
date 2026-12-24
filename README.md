@@ -1,13 +1,19 @@
 # PandaView
 
+[![CI](https://github.com/marconipun/pandaview/actions/workflows/ci.yml/badge.svg)](https://github.com/marconipun/pandaview/actions/workflows/ci.yml)
+
 AI-assisted property inspections: upload a walkthrough video or room photos, have the evidence
 allocated to rooms and findings drafted, review everything, then share a signable report and
 request trade quotes.
 
-> Status: in development. All 8 steps of the core journey work; next is the People page, CI and polish.
-> See [docs/PROGRESS.md](docs/PROGRESS.md) for the detailed log.
+**Live demo:** https://pandaview.vercel.app · demo logins below (one tap on the login page) ·
+**One-page plan:** [docs/PLAN-ONE-PAGE.md](docs/PLAN-ONE-PAGE.md) · **Walkthrough script:**
+[docs/WALKTHROUGH-SCRIPT.md](docs/WALKTHROUGH-SCRIPT.md)
 
-## What works so far
+> Status: all 8 steps of the assessment's core journey work end to end, online and locally.
+> See [docs/PROGRESS.md](docs/PROGRESS.md) for the detailed log and [docs/DECISIONS.md](docs/DECISIONS.md) for why.
+
+## What works
 | # | Core journey step | Status |
 |---|---|---|
 | 1 | Sign in as manager, landlord or tradesperson; each sees only their own data | Done |
@@ -19,8 +25,8 @@ request trade quotes.
 | 7 | Report: print/PDF, private share link, sign, revoke | Done |
 | 8 | Trade quotes: request, submit, compare, contact, accept | Done |
 
-Also built: a marketing page with a clickable sample inspection and an "early pilot" section, and the PandaView logo and
-colours across the app.
+Also built, beyond the brief (which lists a marketing site as out of scope): a marketing page for the startup with a
+clickable sample inspection, and the PandaView logo and colours across the app.
 
 ## How each role uses it
 - **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
@@ -40,9 +46,19 @@ backend/    FastAPI + SQLAlchemy + Alembic + pytest
 docs/       Plan, decision log, progress log
 ```
 
-## Stack
-See [docs/PLAN.md](docs/PLAN.md) for the stack, data model and journey, and
-[docs/DECISIONS.md](docs/DECISIONS.md) for why each choice was made.
+## Stack and why
+| Layer | Choice | Why |
+|---|---|---|
+| Website | React 19 + TypeScript, Vite, Tailwind CSS v4, shadcn/ui, React Query | Typed and fast to build; components we own and can edit; mobile-first styling; server data cached and refreshed in one place |
+| API | FastAPI (Python 3.12), Pydantic, SQLAlchemy 2, Alembic | Validation built in; Python has the best video and image tools (ffmpeg, Pillow) and AI SDKs; migrations for every schema change |
+| Database | PostgreSQL on Supabase online, SQLite file locally | Relational data with real constraints and foreign keys; nothing to install for local work |
+| Files | Private Supabase bucket online, a local folder locally, behind one `Storage` interface | Media is never public: every picture or video is served through a short-lived signed link |
+| Sign-in | Own JWT sign-in, bcrypt password hashes | Every permission is checked in the API, in one place (`app/access.py`), not in the browser |
+| AI | `AnalysisProvider` interface; the default `mock` runs offline | A real vision model can replace it without touching the rest of the app; no paid API needed |
+| Video | ffmpeg from the `imageio-ffmpeg` package | Frames with timestamps become evidence; nothing extra to install |
+| Jobs | `analysis_jobs` table and a background worker in the API | Visible queued → processing → ready/failed states, with Retry; can move to its own worker later |
+| Hosting | Vercel (website), Render (API), Supabase (data and files) | All free plans; push to `main` deploys both (D-020) |
+| Tests and CI | pytest (138 tests), GitHub Actions | The important logic (permissions, uploads, analysis, findings, reports, share links, quotes), checked on every push together with the migrations and the website build |
 
 ## Running locally
 Needs Python 3.12 and Node 20+. Local development uses a SQLite file, so no database setup is needed.
@@ -72,7 +88,10 @@ Visitors see the marketing page at `/`; its Log in button leads to `/login`. Sig
 Uploaded files are kept in `backend/media/` (git-ignored). Video checks use the ffmpeg that comes with the
 `imageio-ffmpeg` package, so nothing else needs installing. Demo photos are CC0; see `backend/app/demo_assets/CREDITS.md`.
 
-**Tests:** `cd backend && pytest` · **Frontend build check:** `cd frontend && npm run build`
+**Tests:** `cd backend && pytest` · **Frontend build check:** `cd frontend && npm run lint && npm run build`
+
+**CI:** every push and pull request runs the server tests, every database migration on a real Postgres (up, demo
+data, down and up again) and the website lint and build on GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Frontend structure
 UI is built from components (see D-008):
@@ -84,6 +103,37 @@ src/pages/                 thin pages that combine components
 src/lib/                   API client, auth context, React Query data hooks (queries.ts), shared types
 ```
 Add a new building block with `npx shadcn@latest add <name>` (for example `dialog`).
+
+## Database structure
+Tables (SQLAlchemy models in `backend/app/models/`, migrations in `backend/alembic/versions/`):
+
+| Table | What it holds | Key columns |
+|---|---|---|
+| `users` | Everyone who signs in | email, password_hash, name, role (manager, landlord, trade), phone, trade_type |
+| `properties` | A managed property | manager_id → users, landlord_id → users (optional), name, address |
+| `rooms` | Rooms of a property | property_id, name, kind (kitchen, bedroom…), sort_order |
+| `photos` | Reference photos of the property and its rooms | property_id, room_id, storage_key, thumb_key, is_cover |
+| `inspections` | One visit | property_id, type (check-in, check-out, mid-term, general), status (draft → in progress → in review → completed) |
+| `media` | Inspection evidence: photos, videos and frames taken from videos | inspection_id, kind, status, storage_key, room_id, room_source (ai or human), room_confidence, parent_video_id, timestamp_s, content_hash, analysed_at |
+| `analysis_jobs` | One analysis run | inspection_id, status (queued, processing, ready, failed), step, progress, error, attempts, summary |
+| `analysis_cache` | AI answers by picture and model version, so nothing is analysed twice | key, provider, result_json |
+| `findings` | Issues per room | inspection_id, room_id, item, condition, severity, recommended_action, source (ai or manual), edited_by, status (open → quote requested → quote accepted → resolved), evidence_media_id, evidence_timestamp_s |
+| `reports` | A frozen copy of a completed inspection | inspection_id (one each), snapshot_json, created_by |
+| `share_links` | Read-only report links | report_id, token_hash (SHA-256 only), expires_at, revoked_at, last_opened_at, open_count |
+| `signatures` | Acknowledgements | report_id, share_link_id or user_id, name, image_key (drawn signature), signed_at |
+| `quote_requests` | A finding sent out for quotes | finding_id (one each), note, needed_by, status (open, accepted), accepted_by, accepted_at |
+| `quote_invites` | Tradespeople asked to quote | request_id, trade_id |
+| `quotes` | A tradesperson's price | request_id, trade_id, amount_pence, days, earliest_start, message, status (submitted, withdrawn, accepted, declined), recommended |
+| `quote_messages` | Manager ↔ tradesperson messages per request | request_id, trade_id, sender_id, body |
+
+Deleting a property removes everything under it, including the stored files.
+
+## Security in short
+- Every route checks the role and ownership in the API; anything a user may not see answers 404, so ids don't leak.
+- Landlords see no AI output until the manager completes the inspection; tradespeople see only jobs sent to them.
+- Files are private and served through short-lived signed links. Share-link tokens are random (256 bits) and stored
+  only as hashes. Uploads are checked (type, size, length) and images are re-encoded.
+- No keys in the code or the website: secrets are environment variables on Render (`backend/.env.example` lists them).
 
 ## Online demo
 https://pandaview.vercel.app (website on Vercel, API on Render, data and files on Supabase). How it is set up:
@@ -126,8 +176,15 @@ re-running costs nothing (D-007, D-016).
   to 50 MB online. See [docs/DEPLOY.md](docs/DEPLOY.md).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
-**Next, in order:** M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
-· M11 final plan and walkthrough video · M12 (optional) the suggested upgrade below.
+## What I would build next
+1. **A real vision model** behind `AnalysisProvider` (for example Gemini Flash, with a second provider as fallback), with
+   per-room summaries of approved findings sent instead of old photos to keep cost down (D-007).
+2. **People page** (M6b): managers add and link their own landlords and tradespeople, instead of demo accounts only.
+3. **Email or text notifications** for new quote requests, quotes, accepted quotes and shared reports.
+4. **A browser test of the full journey** in CI, next to the server tests (CI itself is built).
+5. **Uploads straight to storage** from the phone, and video compression, for long walkthroughs on slow connections.
+6. **Reopening a completed inspection** with a new report version, and a history of changes to findings.
+7. Optional, if wanted: the tenant portal described below (M12).
 
 ## Suggested upgrades (beyond the MVP)
 Ideas for the full product. None of this is built, and it is not part of the assessment brief. It is kept as optional task

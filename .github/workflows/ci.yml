@@ -1,0 +1,84 @@
+# Checks every push and pull request: server tests, migrations on a real Postgres, and the website build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Server tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  migrations:
+    name: Migrations on Postgres
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pandaview
+          POSTGRES_PASSWORD: pandaview
+          POSTGRES_DB: pandaview
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U pandaview"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pandaview:pandaview@localhost:5432/pandaview
+      MEDIA_DIR: ${{ runner.temp }}/media
+      ANALYSIS_WORKER: 'false'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Upgrade to the latest schema
+        run: alembic upgrade head
+      - name: Load the demo data (as Render does on start-up)
+        run: python -m app.seed
+      - name: Downgrade all the way and upgrade again
+        run: alembic downgrade base && alembic upgrade head
+
+  frontend:
+    name: Website lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

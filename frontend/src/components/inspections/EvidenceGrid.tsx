@@ -143,7 +143,7 @@ export function EvidenceGrid({ inspectionId, media, rooms, editable, running = f
               aria-pressed={active === c.value}
               onClick={() => setFilter(c.value)}
               className={cn(
-                'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                'shrink-0 rounded-full border px-3 py-2.5 text-xs font-medium sm:py-1 transition-colors',
                 active === c.value ? 'border-ink bg-ink text-ink-foreground' : 'bg-card hover:bg-muted',
                 c.value === CHECK && active !== CHECK && 'border-warning bg-warning/15',
               )}

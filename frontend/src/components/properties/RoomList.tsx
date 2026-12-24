@@ -1,9 +1,16 @@
-import { ArrowDown, ArrowUp, Camera, Check, Pencil, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Camera, Check, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { RoomPhotosDialog } from '@/components/photos/RoomPhotosDialog'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
 import { useDeleteRoom, useReorderRooms, useUpdateRoom } from '@/lib/queries'
@@ -166,7 +173,36 @@ function RoomRow({ propertyId, room, photos, editable, canMoveUp, canMoveDown, o
         }
       />
       {editable && (
-        <div className="flex items-center gap-0.5 sm:opacity-60 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+        // Phones: one menu button per row, so each action is easy to tap.
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" variant="ghost" className="sm:hidden" aria-label={`Actions for ${room.name}`}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem disabled={!canMoveUp} onSelect={() => onMove(-1)}>
+              <ArrowUp />
+              Move up
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!canMoveDown} onSelect={() => onMove(1)}>
+              <ArrowDown />
+              Move down
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={startEdit}>
+              <Pencil />
+              Rename
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" disabled={remove.isPending} onSelect={handleDelete}>
+              <Trash2 />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {editable && (
+        <div className="hidden items-center gap-0.5 sm:flex sm:opacity-60 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
           <Button size="icon-sm" variant="ghost" aria-label={`Move ${room.name} up`} disabled={!canMoveUp} onClick={() => onMove(-1)}>
             <ArrowUp />
           </Button>

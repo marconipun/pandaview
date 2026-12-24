@@ -113,11 +113,11 @@ function InviteCard({ req, inv, cheapest }: { req: QuoteRequest; inv: QuoteInvit
         </div>
       )}
 
-      <div className="mt-4 border-t pt-3">
+      <div className="mt-4 border-t pt-1 sm:pt-3">
         <button
           type="button"
           onClick={() => setTalk((t) => !t)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-strong hover:underline"
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm sm:min-h-0 font-medium text-brand-strong hover:underline"
           aria-expanded={talk}
         >
           <MessageSquare className="size-4" />

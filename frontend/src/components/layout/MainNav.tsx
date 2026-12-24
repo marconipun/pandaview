@@ -34,7 +34,7 @@ export function MainNav() {
           end={to === '/'}
           className={({ isActive }) =>
             cn(
-              'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand',
+              'inline-flex h-10 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm sm:h-auto sm:py-1.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand',
               isActive || also.some((p) => pathname.startsWith(p))
                 ? 'bg-white/10 text-white'
                 : 'text-white/60 hover:text-white',
