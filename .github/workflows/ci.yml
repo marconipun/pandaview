@@ -46,7 +46,6 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://pandaview:pandaview@localhost:5432/pandaview
-      MEDIA_DIR: ${{ runner.temp }}/media
       ANALYSIS_WORKER: 'false'
     defaults:
       run:
