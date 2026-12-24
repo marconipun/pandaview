@@ -1,7 +1,8 @@
-import { AlertTriangle, CheckCircle2, Loader2, RotateCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Eye, Loader2, RotateCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
 import { useStartAnalysis } from '@/lib/queries'
 import type { InspectionDetail } from '@/lib/types'
@@ -17,6 +18,7 @@ interface AnalysisPanelProps {
 /** Start the analysis and follow it: queued → processing (with steps) → ready, or failed with a retry. */
 export function AnalysisPanel({ insp, canRun }: AnalysisPanelProps) {
   const start = useStartAnalysis(insp.id)
+  const { user } = useAuth()
   const job = insp.analysis
   const running = job?.status === 'queued' || job?.status === 'processing'
   const hasEvidence = insp.media.some((m) => m.kind !== 'frame')
@@ -31,6 +33,27 @@ export function AnalysisPanel({ insp, canRun }: AnalysisPanelProps) {
   }
 
   if (!job && !hasEvidence) return null
+
+  // Landlords never see AI drafts: the manager checks them first (D-017). Say so instead of "Ready to analyse".
+  if (user?.role !== 'manager') {
+    if (insp.status === 'completed') return null
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border bg-brand-soft/40 p-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-brand">
+          <Eye className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            {insp.status === 'in_review' ? 'Your property manager is checking the results' : 'Inspection under way'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The photos are sorted into rooms and checked for issues by your property manager. You’ll see the rooms,
+            findings and report here once the inspection is completed.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   const runButton = canRun && !running && (
     <Button size="sm" onClick={run} disabled={start.isPending || (job?.status === 'ready' && insp.unanalysed === 0)}>
