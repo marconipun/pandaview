@@ -9,7 +9,7 @@
 - [x] M5 — Allocation correction UI
 - [x] M6 — Findings review: edit / add / delete
 - [ ] M6b — People: manager invites/creates landlord and tradesperson accounts and links landlords (D-015)
-- [ ] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
+- [x] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [ ] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [ ] M9 — Mobile polish, tests, CI, deployment (deployment brought forward and done, D-020; CI and polish left)
 - [ ] M10 — Bonus: Gemini + Groq providers
@@ -126,7 +126,28 @@
 - Suggested upgrade (tenant portal and connected repair journey) written up in the README and added as optional task M12.
 - README limitations written; PLAN and DECISIONS brought up to date.
 
+### 2026-12-22
+- Online demo: website on Vercel, API on Render, database and files on Supabase (D-020, `docs/DEPLOY.md`).
+- Fix: migration 0005 now creates its `room_source` type on Postgres before using it.
+
+### 2026-12-24
+- M7 finished — reports (D-021):
+  - On a completed inspection the manager presses **Create report**. The report is a frozen copy: property, people,
+    dates, a severity summary, each room's findings with their evidence and up to six room photos. Later changes to the
+    property don't alter it.
+  - Report page (`/reports/:id`) for the manager and that property's landlord; tradespeople can't open it.
+    **Print / Save as PDF** uses the browser's print window with an A4 print layout (no menus or buttons).
+  - Share links: the manager makes a private, read-only link (`/r/<token>`) valid for 7, 30 or 90 days, with an optional
+    label. Only a hash of the token is stored, so the full link is shown once. The list shows active, expired or revoked,
+    how often and when it was last opened, and signatures. **Revoke** stops a link at once; signatures stay.
+  - Acknowledge: the person with the link, or the landlord in the app, ticks "I have read this report", types their name
+    and can draw a signature. The report then lists who acknowledged it and when.
+  - Landlord dashboard: "Reports to sign" counts their unsigned reports, and a Reports list shows "To sign" or "Signed".
+  - 9 more backend tests (130 total): access, wrong, expired and revoked links, hashed tokens, signing, signature
+    images, frozen copy, clean-up when a property is deleted.
+  - Checked in the browser on desktop and phone: create, share, open without signing in, sign, revoke, landlord
+    signing, and the printed PDF.
+
 **Next steps**
-1. M7 — report: print/PDF, share link, sign, revoke (starts 2026-12-22).
-2. M8 — trade quotes: request, submit, compare, accept.
-3. M6b — People page: managers add landlords and tradespeople.
+1. M8 — trade quotes: request, submit, compare, accept.
+2. M6b — People page: managers add landlords and tradespeople.

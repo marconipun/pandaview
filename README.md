@@ -4,7 +4,7 @@ AI-assisted property inspections: upload a walkthrough video or room photos, hav
 allocated to rooms and findings drafted, review everything, then share a signable report and
 request trade quotes.
 
-> Status: in development. Steps 1 to 6 of the 8-step core journey work; reports and trade quotes are next.
+> Status: in development. Steps 1 to 7 of the 8-step core journey work; trade quotes are next.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for the detailed log.
 
 ## What works so far
@@ -16,7 +16,7 @@ request trade quotes.
 | 4 | Sort pictures into rooms with a confidence score; correct or confirm several at once | Done |
 | 5 | Draft findings per room with severity, action and photo or video-moment evidence | Done (simulated AI) |
 | 6 | Edit, add and delete findings; nothing is shared automatically | Done |
-| 7 | Report: print/PDF, private share link, sign, revoke | Next (M7) |
+| 7 | Report: print/PDF, private share link, sign, revoke | Done |
 | 8 | Trade quotes: request, submit, compare, contact, accept | Planned (M8) |
 
 Also built: a marketing page with a clickable sample inspection and an "early pilot" section, and the PandaView logo and
@@ -24,9 +24,10 @@ colours across the app.
 
 ## How each role uses it
 - **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
-  checks the rooms and findings, then marks the inspection completed.
+  checks the rooms and findings, marks the inspection completed, then creates the report: prints it or saves it as PDF,
+  and shares it with a private link that can be revoked.
 - **Landlord:** read-only. Sees their own properties and the uploaded photos and videos; sees the findings once the manager
-  has completed the inspection. Signing reports comes with M7, accepting quotes with M8.
+  has completed the inspection, then reads and signs the report. Accepting quotes comes with M8.
 - **Tradesperson:** can sign in; receiving repair requests and sending quotes comes with M8.
 
 ## Repository layout
@@ -111,15 +112,16 @@ re-running costs nothing (D-007, D-016).
 
 ## Limitations and next steps
 - The AI is simulated: rooms are matched by picture similarity and findings come from a catalogue, not from the picture.
-- Not built yet: reports with share links and signing (M7), trade quotes (M8), a People page for adding landlords and
-  tradespeople (M6b). Tradespeople can sign in but have nothing to do until M8.
+- Not built yet: trade quotes (M8), a People page for adding landlords and tradespeople (M6b). Tradespeople can sign in but have nothing to do until M8.
 - No registration; only the demo accounts exist.
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
+- Report links are not emailed: the manager copies the link or shares it from their phone. Signing records that someone
+  read the report; it is not a legally binding e-signature (D-021).
 - Online demo on free plans: the server sleeps when unused (first visit takes about a minute) and videos are limited
   to 50 MB online. See [docs/DEPLOY.md](docs/DEPLOY.md).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
-**Next, in order:** M7 report · M8 trade quotes · M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
+**Next, in order:** M8 trade quotes · M6b People page · M9 CI and mobile polish (deployment done early) · M10 real AI model
 · M11 final plan and walkthrough video · M12 (optional) the suggested upgrade below.
 
 ## Suggested upgrades (beyond the MVP)

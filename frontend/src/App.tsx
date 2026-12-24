@@ -11,6 +11,8 @@ import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PropertiesPage } from '@/pages/PropertiesPage'
 import { PropertyPage } from '@/pages/PropertyPage'
+import { PublicReportPage } from '@/pages/PublicReportPage'
+import { ReportPage } from '@/pages/ReportPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,6 +63,16 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route
+              path="/reports/:id"
+              element={
+                <RequireAuth roles={['manager', 'landlord']}>
+                  <ReportPage />
+                </RequireAuth>
+              }
+            />
+            {/* Shared report: read-only, no sign-in. */}
+            <Route path="/r/:token" element={<PublicReportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

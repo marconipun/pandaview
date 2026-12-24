@@ -20,6 +20,7 @@ from app.models.property import (
     Room,
     RoomKind,
 )
+from app.models.report import Report, ShareLink, Signature
 from app.models.user import Role, User
 
 __all__ = [
@@ -39,8 +40,11 @@ __all__ = [
     "MediaStatus",
     "Photo",
     "Property",
+    "Report",
     "Role",
     "Room",
     "RoomKind",
+    "ShareLink",
+    "Signature",
     "User",
 ]

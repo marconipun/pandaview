@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, del, patch, post, put } from '@/lib/api'
+import { ApiError, api, del, patch, post, put } from '@/lib/api'
 import type {
   AnalysisJob,
   DashboardStats,
@@ -19,8 +19,13 @@ import type {
   Photo,
   PropertyDetail,
   PropertyListItem,
+  Report,
+  ReportListItem,
   Room,
   RoomKind,
+  ShareLink,
+  ShareLinkCreated,
+  SignInput,
 } from '@/lib/types'
 
 export const keys = {
@@ -29,6 +34,10 @@ export const keys = {
   property: (id: number) => ['properties', id] as const,
   inspection: (id: number) => ['inspections', id] as const,
   landlords: ['landlords'] as const,
+  reports: ['reports'] as const,
+  report: (id: number) => ['reports', id] as const,
+  inspectionReport: (inspectionId: number) => ['reports', 'inspection', inspectionId] as const,
+  publicReport: (token: string) => ['public-report', token] as const,
 }
 
 // ---------- Reads ----------
@@ -228,4 +237,68 @@ export function useSetCoverPhoto() {
 export function useDeletePhoto() {
   const onSuccess = useRefresh()
   return useMutation({ mutationFn: (photoId: number) => del(`/photos/${photoId}`), onSuccess })
+}
+
+// ---------- Reports (M7) ----------
+export const useReports = (enabled = true) =>
+  useQuery({ queryKey: keys.reports, queryFn: () => api<ReportListItem[]>('/reports'), enabled })
+
+export const useReport = (id: number) => useQuery({ queryKey: keys.report(id), queryFn: () => api<Report>(`/reports/${id}`) })
+
+/** The inspection's report, or null if none has been made yet. */
+export const useInspectionReport = (inspectionId: number, enabled = true) =>
+  useQuery({
+    queryKey: keys.inspectionReport(inspectionId),
+    queryFn: async () => {
+      try {
+        return await api<Report>(`/inspections/${inspectionId}/report`)
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null
+        throw err
+      }
+    },
+    enabled,
+  })
+
+function useRefreshReports() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.reports })
+    qc.invalidateQueries({ queryKey: keys.stats })
+  }
+}
+
+export function useCreateReport(inspectionId: number) {
+  const onSuccess = useRefreshReports()
+  return useMutation({ mutationFn: () => post<Report>(`/inspections/${inspectionId}/report`, {}), onSuccess })
+}
+
+export function useCreateShareLink(reportId: number) {
+  const onSuccess = useRefreshReports()
+  return useMutation({
+    mutationFn: (body: { label?: string; days: 7 | 30 | 90 }) => post<ShareLinkCreated>(`/reports/${reportId}/links`, body),
+    onSuccess,
+  })
+}
+
+export function useRevokeShareLink() {
+  const onSuccess = useRefreshReports()
+  return useMutation({ mutationFn: (linkId: number) => post<ShareLink>(`/share-links/${linkId}/revoke`, {}), onSuccess })
+}
+
+export function useSignReport(reportId: number) {
+  const onSuccess = useRefreshReports()
+  return useMutation({ mutationFn: (body: SignInput) => post<Report>(`/reports/${reportId}/sign`, body), onSuccess })
+}
+
+/** Public, read-only report behind a share link (no sign-in). */
+export const usePublicReport = (token: string) =>
+  useQuery({ queryKey: keys.publicReport(token), queryFn: () => api<Report>(`/public/reports/${token}`), staleTime: Infinity })
+
+export function useSignPublicReport(token: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: SignInput) => post<Report>(`/public/reports/${token}/sign`, body),
+    onSuccess: (report) => qc.setQueryData(keys.publicReport(token), report),
+  })
 }

@@ -8,6 +8,8 @@ from app.deps import require_roles
 from app.models import InspectionStatus, Property, Role, Room, RoomKind, User
 from app.media import delete_media_files
 from app.photos import cover_of, delete_files, photo_out
+from app.routers.reports import signature_keys
+from app.storage import get_storage
 from app.schemas.property import (
     PersonOut,
     PropertyDetail,
@@ -126,10 +128,14 @@ def delete_property(property_id: int, user: User = Depends(manager), db: Session
     prop = get_property(db, user, property_id, write=True)
     photos = list(prop.photos)
     media = [m for insp in prop.inspections for m in insp.media]
+    signatures = signature_keys(db, [insp.id for insp in prop.inspections])
     db.delete(prop)
     db.commit()
     delete_files(photos)  # remove stored files only once the rows are gone
     delete_media_files(media)
+    storage = get_storage()
+    for key in signatures:
+        storage.delete(key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

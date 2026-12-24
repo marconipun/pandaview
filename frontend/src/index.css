@@ -156,3 +156,17 @@
     @apply font-heading tracking-tight;
     }
 }
+
+/* Reports (M7): print and "Save as PDF" layout. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -20,8 +20,10 @@ import { AppShell } from '@/components/layout/AppShell'
 import { PropertyCard } from '@/components/properties/PropertyCard'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
-import { useDashboardStats, useProperties } from '@/lib/queries'
-import type { DashboardStats, Role } from '@/lib/types'
+import { formatDate } from '@/lib/format'
+import { useDashboardStats, useProperties, useReports } from '@/lib/queries'
+import { INSPECTION_TYPE_LABELS, type DashboardStats, type ReportListItem, type Role } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 interface Feature {
   title: string
@@ -57,16 +59,51 @@ const STATS: Record<Role, Stat[]> = {
 
 const FEATURES: Record<Role, Feature[]> = {
   manager: [
-    { title: 'Reports', description: 'Print, share and track signatures.', milestone: 'M7', icon: FileText },
     { title: 'Trade quotes', description: 'Request, compare and accept quotes.', milestone: 'M8', icon: Hammer },
   ],
-  landlord: [
-    { title: 'Reports to sign', description: 'Read and acknowledge inspection reports.', milestone: 'M7', icon: FileSignature },
-  ],
+  landlord: [],
   trade: [
     { title: 'Quote requests', description: 'Jobs you have been invited to quote for.', milestone: 'M8', icon: Inbox },
     { title: 'My quotes', description: 'Submit and update your quotes.', milestone: 'M8', icon: Send },
   ],
+}
+
+function ReportRow({ r, role }: { r: ReportListItem; role: Role }) {
+  const toSign = role === 'landlord' && !r.signed_by_me
+  const note =
+    role === 'landlord'
+      ? r.signed_by_me
+        ? 'Signed'
+        : 'To sign'
+      : r.signatures
+        ? `${r.signatures} signature${r.signatures === 1 ? '' : 's'}`
+        : 'Not signed yet'
+  return (
+    <li>
+      <Link
+        to={`/reports/${r.id}`}
+        className="flex items-center gap-3 rounded-2xl border bg-card p-4 transition-colors outline-none hover:border-brand/50 focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink text-brand">
+          <FileText className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{r.property_name}</span>
+          <span className="block text-xs text-muted-foreground">
+            {INSPECTION_TYPE_LABELS[r.inspection_type]} report · {formatDate(r.created_at)}
+          </span>
+        </span>
+        <span
+          className={cn(
+            'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+            toSign ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {note}
+        </span>
+      </Link>
+    </li>
+  )
 }
 
 function greeting() {
@@ -79,6 +116,7 @@ export function DashboardPage() {
   const { data: counts } = useDashboardStats()
   const seesProperties = user?.role === 'manager' || user?.role === 'landlord'
   const { data: properties = [] } = useProperties(seesProperties)
+  const { data: reports = [] } = useReports(seesProperties)
   if (!user) return null
 
   const stats = STATS[user.role]
@@ -95,6 +133,20 @@ export function DashboardPage() {
           <StatTile key={s.field} label={s.label} icon={s.icon} hint={s.hint} value={counts ? counts[s.field] : '–'} tone={i === 0 ? 'dark' : 'light'} />
         ))}
       </section>
+
+      {seesProperties && reports.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold">Reports</h2>
+          <p className="text-sm text-muted-foreground">
+            {user.role === 'landlord' ? 'Read and acknowledge your inspection reports.' : 'Latest reports and their signatures.'}
+          </p>
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            {reports.slice(0, 4).map((r) => (
+              <ReportRow key={r.id} r={r} role={user.role} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {seesProperties && properties.length > 0 && (
         <section className="mt-10">
@@ -118,15 +170,17 @@ export function DashboardPage() {
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">Coming next</h2>
-        <p className="text-sm text-muted-foreground">These tools are on the way.</p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {FEATURES[user.role].map((f) => (
-            <PlannedFeatureCard key={f.title} {...f} />
-          ))}
-        </div>
-      </section>
+      {FEATURES[user.role].length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold">Coming next</h2>
+          <p className="text-sm text-muted-foreground">These tools are on the way.</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {FEATURES[user.role].map((f) => (
+              <PlannedFeatureCard key={f.title} {...f} />
+            ))}
+          </div>
+        </section>
+      )}
     </AppShell>
   )
 }

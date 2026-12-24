@@ -202,3 +202,22 @@ follow if uploads feel slow online.
 videos on the server to fit 50 MB (too slow on a free server); splitting stored videos (playback becomes complex).
 **Checked:** all server tests, plus new tests for the Supabase storage against a fake Supabase. Migrations had not yet
 been run on Postgres locally; the first Render start runs them on Supabase.
+
+## D-021 — Reports: a frozen copy, hashed share links, browser printing
+**Date:** 2026-12-24
+**Decision:**
+- A report is made once, from a completed inspection, and stores a copy of what it shows (`reports.snapshot_json`).
+  What someone acknowledged can't change afterwards. Photos are stored as file keys and turned into short-lived links
+  each time the report is opened.
+- Share links use a random 256-bit token (`secrets.token_urlsafe(32)`). Only its SHA-256 hash is stored, so a database
+  leak doesn't reveal working links, and the full link is shown to the manager once. Links expire after 30 days by
+  default (7 or 90 to choose) and can be revoked. Unknown, expired and revoked links all give the same "no longer
+  available" answer. The public page and its answers are marked noindex, no-store and no-referrer.
+- PDF comes from the browser's print window ("Save as PDF") with a print layout, not from a PDF made on the server.
+- Acknowledgement is a tick, a typed name and an optional drawn signature (re-encoded as PNG on the server), with the
+  time and whether it came through a link or the app. It is a record that someone read the report, not a legally
+  binding e-signature.
+**Alternatives:** making PDFs on the server (WeasyPrint or a headless browser: heavy on a free server, and the result
+looks the same); storing tokens in plain text (simpler, but a leak would expose every link); a regenerated "live"
+report (could change after someone signed it).
+**Not included:** emailing the link (the manager copies or shares it), and e-signature providers.

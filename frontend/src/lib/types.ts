@@ -243,3 +243,92 @@ export const NEXT_STATUSES: Record<InspectionStatus, InspectionStatus[]> = {
   in_review: ['in_progress', 'completed'],
   completed: [],
 }
+
+// ---------- Reports (M7) ----------
+export interface ReportEvidence {
+  kind: MediaKind
+  timestamp_s: number | null
+  url: string
+  thumb_url: string
+}
+
+export interface ReportFinding {
+  item: string
+  condition: string
+  severity: Severity
+  recommended_action: string
+  source: 'ai' | 'manual'
+  edited: boolean
+  evidence: ReportEvidence | null
+}
+
+export interface ReportRoom {
+  /** null = the whole property */
+  id: number | null
+  name: string
+  kind: RoomKind | null
+  findings: ReportFinding[]
+  photos: ReportEvidence[]
+}
+
+export interface ReportSignature {
+  name: string
+  signed_at: string
+  via: 'link' | 'app'
+  image_url: string | null
+}
+
+export type ShareLinkStatus = 'active' | 'expired' | 'revoked'
+
+export interface ShareLink {
+  id: number
+  label: string | null
+  created_at: string
+  expires_at: string
+  revoked_at: string | null
+  last_opened_at: string | null
+  open_count: number
+  status: ShareLinkStatus
+  signatures: number
+}
+
+/** Returned once, when the link is made: only a hash of the token is kept. */
+export interface ShareLinkCreated extends ShareLink {
+  token: string
+}
+
+export interface Report {
+  id: number
+  inspection_id: number
+  created_at: string
+  property_name: string
+  address: string
+  inspection_type: InspectionType
+  started_at: string
+  completed_at: string
+  manager_name: string | null
+  landlord_name: string | null
+  severity_counts: Record<Severity, number>
+  rooms: ReportRoom[]
+  signatures: ReportSignature[]
+  /** Only for the manager who owns the property. */
+  links: ShareLink[] | null
+  can_sign: boolean
+}
+
+export interface ReportListItem {
+  id: number
+  inspection_id: number
+  property_id: number
+  property_name: string
+  inspection_type: InspectionType
+  created_at: string
+  signed_by_me: boolean
+  signatures: number
+}
+
+export interface SignInput {
+  name: string
+  accepted: true
+  signature_png?: string | null
+}

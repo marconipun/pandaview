@@ -13,6 +13,7 @@ import { FindingsList } from '@/components/inspections/FindingsList'
 import { InspectionStatusBadge } from '@/components/inspections/InspectionStatusBadge'
 import { StatusStepper } from '@/components/inspections/StatusStepper'
 import { AppShell } from '@/components/layout/AppShell'
+import { ReportCard } from '@/components/reports/ReportCard'
 import { RoomKindIcon } from '@/components/properties/RoomKindIcon'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -118,6 +119,8 @@ export function InspectionPage() {
       <div className="mt-8 rounded-2xl border bg-card p-5">
         <StatusStepper status={insp.status} />
       </div>
+
+      {locked && <ReportCard inspectionId={insp.id} isManager={isManager} />}
 
       <section className="mt-6 overflow-clip rounded-2xl border bg-card">
         <div className="relative overflow-hidden bg-ink p-5 text-ink-foreground sm:p-6">
