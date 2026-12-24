@@ -257,3 +257,21 @@ account yet (the People page, M6b).
 **Alternatives:** emailed invitations (needs a mail provider and domain; later); managers choosing the password
 (they would know it); a global "disable account" switch (one manager could lock someone out for everyone).
 **Not included:** emails, self-registration, password reset, and removing an account entirely.
+
+## D-024 — Real AI: Gemini free tier, with the mock as fallback
+**Date:** 2026-12-24
+**Decision:**
+- `ANALYSIS_PROVIDER=gemini` uses Google Gemini (`gemini-3.5-flash-lite`, configurable with `GEMINI_MODEL`) through
+  its REST API with `httpx`; no SDK. Answers are forced to JSON with a schema, trimmed and validated (D-007).
+- One request per picture: the picture, one reference photo per room and the list of rooms; Gemini returns the room,
+  confidence and up to 4 issues. The issues are reused if the picture stays in a room of that type, otherwise asked again.
+- Requests are at least 4 s apart (15 a minute). A short "slow down" answer is waited out once; a used-up limit makes
+  the mock answer until it resets; any other error uses the mock for that picture. A job never fails because of Gemini.
+- Gemini and the mock are cached separately, so a mock answer is never kept as a Gemini one. The job records which was
+  used and the summary tells the manager.
+- The demo seed always uses the mock, so demo data does not depend on the key or the quota.
+- The key is a server setting only (backend/.env, ignored by git; Render Environment online).
+**Alternatives:** Groq or a second model as fallback (one more key and set of limits; the mock is free and always
+there); one request per question (twice the requests against the free limit); the Google SDK (a large dependency for
+one HTTP call).
+**Not included:** comparing with the previous inspection, paid tier settings, and learning from manager corrections.

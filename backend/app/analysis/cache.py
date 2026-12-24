@@ -57,14 +57,31 @@ class CachedProvider:
         return result.findings
 
 
-def get_provider() -> AnalysisProvider:
+def provider_name() -> str:
+    """The provider new jobs will use: "gemini" only when it is chosen and has a key, else "mock"."""
     from app.config import get_settings
 
-    name = get_settings().analysis_provider
-    if name == "mock":
-        from app.analysis.mock import MockProvider
+    s = get_settings()
+    if s.analysis_provider == "mock":
+        return "mock"
+    if s.analysis_provider == "gemini":
+        return "gemini" if s.gemini_api_key else "mock"
+    raise RuntimeError(f"Unknown ANALYSIS_PROVIDER: {s.analysis_provider}")
 
-        return MockProvider()
-    raise RuntimeError(f"Unknown ANALYSIS_PROVIDER: {name}")
+
+def build_provider(db: Session):
+    """The cached provider for one job. Gemini always comes with the mock as fallback (D-024)."""
+    from app.analysis.mock import MockProvider
+    from app.config import get_settings
+
+    mock = CachedProvider(MockProvider(), db)
+    if provider_name() == "mock":
+        return mock
+    from app.analysis.fallback import FallbackProvider
+    from app.analysis.gemini import GeminiProvider
+
+    s = get_settings()
+    gemini = GeminiProvider(s.gemini_api_key, s.gemini_model, min_interval_s=s.gemini_min_interval_s)
+    return FallbackProvider(CachedProvider(gemini, db), mock)
 
 

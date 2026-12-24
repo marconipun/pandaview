@@ -37,14 +37,14 @@ with a perceptual hash. Each frame keeps its timestamp, so a finding can point t
 frame then gets a room and a confidence score. Guesses under 60% are shown first, for the manager to check. A room the
 manager chose is marked `human` and never changed by a later run.
 
-## Mock analysis
-The AI sits behind an `AnalysisProvider` interface with two methods: `allocate` (room + confidence) and `find_issues` (findings). The
-default mock runs offline and free. It matches pictures against the property's own room photos (colour and shape
-similarity), and picks findings from a catalogue of typical issues per room type, seeded by the picture so results
-repeat. Answers are validated before saving and cached by picture and model version. A real vision model replaces it
-by implementing the same two methods; nothing in the report or pages is hard-coded.
+## AI analysis: Gemini, with a mock fallback
+The AI sits behind an `AnalysisProvider` interface with two methods: `allocate` (room + confidence) and `find_issues`
+(findings). Google Gemini (`gemini-3.5-flash-lite`, free tier) gets each picture once, with one reference photo per
+room, and answers the room, confidence and visible issues as schema-checked JSON. When the free limit is reached or
+Gemini fails, an offline mock answers instead (it matches room photos and picks from a catalogue of typical issues),
+so analysis never stops; the summary says which AI was used. Answers are validated and cached by picture and model.
 
 ## Left out
-A real AI model (the mock is swappable), emails and texts (sign-in links for new people are copied or shared),
+Comparing with the previous inspection, emails and texts (sign-in links for new people are copied or shared),
 payments, quote documents, password reset, reopening a completed inspection, legally binding e-signatures, and a native app. A
 marketing page was added for the startup, beyond the brief.

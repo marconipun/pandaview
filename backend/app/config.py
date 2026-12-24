@@ -37,7 +37,10 @@ class Settings(BaseSettings):
     upload_chunk_mb: int = 8
 
     # Analysis (M4): "mock" works offline and free; real providers plug in behind the same interface (M10).
-    analysis_provider: str = "mock"
+    analysis_provider: str = "mock"  # mock | gemini (Gemini falls back to the mock, D-024)
+    gemini_api_key: str = ""  # secret: backend/.env locally, Render's Environment online; never in git
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_min_interval_s: float = 4.0  # space requests out to stay under the free per-minute limit
 
     @property
     def allowed_origins(self) -> list[str]:

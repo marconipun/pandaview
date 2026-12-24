@@ -30,11 +30,11 @@ def claim_next_job(db: Session) -> int | None:
     return job_id if claimed else None
 
 
-def run_pending(db: Session) -> int:
-    """Run every queued job now (used by tests and the seed script)."""
+def run_pending(db: Session, provider=None) -> int:
+    """Run every queued job now (used by tests and the seed script). `provider` overrides the configured one."""
     done = 0
     while (job_id := claim_next_job(db)) is not None:
-        run_job(db, job_id)
+        run_job(db, job_id, provider)
         done += 1
     return done
 

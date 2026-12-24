@@ -36,6 +36,10 @@ Values Render needs:
 3. The first build takes a few minutes. The start command runs the database migrations, loads the demo data, then starts
    the API. Check https://pandaview-api.onrender.com/health shows `{"status":"ok"}`.
 
+**Real AI (optional, D-024).** In Render, the service, **Environment**, add `ANALYSIS_PROVIDER` = `gemini` and
+`GEMINI_API_KEY` = your key from Google AI Studio (Get API key), then **Save, rebuild and deploy**. Without them the
+offline mock is used; with them Gemini is used and the mock takes over when the free limit is reached.
+
 If Render gives a different address, set `VITE_API_URL` in Vercel to it and redeploy. If the website moves, update
 `FRONTEND_ORIGIN` on Render (several addresses may be given, separated by commas).
 

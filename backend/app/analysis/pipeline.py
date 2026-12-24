@@ -16,7 +16,8 @@ from pathlib import Path
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.analysis.cache import CachedProvider, get_provider
+from app.analysis.cache import CachedProvider, build_provider
+from app.analysis.fallback import FallbackProvider
 from app.analysis.frames import drop_near_duplicates, extract_frames
 from app.analysis.types import AnalysisProvider, RoomRef
 from app.config import get_settings
@@ -92,7 +93,7 @@ class Pipeline:
         self.db = db
         self.job = job
         self.insp: Inspection = db.get(Inspection, job.inspection_id)
-        self.provider = CachedProvider(provider or get_provider(), db)
+        self.provider = CachedProvider(provider, db) if provider else build_provider(db)
         self.storage = get_storage()
 
     def _step(self, name: str, progress: int) -> None:
@@ -205,7 +206,14 @@ class Pipeline:
             parts[0] += f" (incl. {frames} video frame{'s' if frames != 1 else ''})"
         parts.append(f"into {rooms_used} room{'s' if rooms_used != 1 else ''}")
         summary = " ".join(parts) + f"; drafted {added} finding{'s' if added != 1 else ''}"
-        return summary if items else "Nothing new to analyse"
+        if not items:
+            return "Nothing new to analyse"
+        if isinstance(self.provider, FallbackProvider):
+            p = self.provider
+            self.job.provider = "gemini" if not p.used_backup else ("mock" if not p.used_primary else "gemini+mock")
+            if note := p.note():
+                summary += f". {note}"
+        return summary
 
 
 def run_job(db: Session, job_id: int, provider: AnalysisProvider | None = None) -> AnalysisJob:
@@ -224,7 +232,7 @@ def run_job(db: Session, job_id: int, provider: AnalysisProvider | None = None) 
     except Exception as e:  # keep the worker alive; show the reason
         log.exception("Analysis job %s failed", job_id)
         return _fail(db, job_id, f"Analysis failed: {e}"[:500])
-    job.status, job.step, job.progress, job.summary, job.finished_at = JobStatus.ready, None, 100, summary, _now()
+    job.status, job.step, job.progress, job.summary, job.finished_at = JobStatus.ready, None, 100, summary[:300], _now()
     db.commit()
     return job
 

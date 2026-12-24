@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.access import analysis_running, get_inspection
-from app.analysis.cache import get_provider
+from app.analysis.cache import provider_name
 from app.db import get_db
 from app.deps import require_roles
 from app.models import AnalysisJob, InspectionStatus, JobStatus, MediaKind, MediaStatus, Role, User
@@ -26,7 +26,7 @@ def start_analysis(inspection_id: int, user: User = Depends(manager), db: Sessio
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An analysis is already running")
     if insp.status == InspectionStatus.draft:
         insp.status = InspectionStatus.in_progress
-    job = AnalysisJob(inspection_id=insp.id, status=JobStatus.queued, provider=get_provider().name, created_by=user.id)
+    job = AnalysisJob(inspection_id=insp.id, status=JobStatus.queued, provider=provider_name(), created_by=user.id)
     db.add(job)
     db.commit()
     db.refresh(job)

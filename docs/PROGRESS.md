@@ -12,7 +12,7 @@
 - [x] M7 — Report: print/PDF, share link, acknowledge/sign, revoke
 - [x] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [x] M9 — Mobile polish, tests, CI, deployment (deployment brought forward, D-020)
-- [ ] M10 — Bonus: Gemini + Groq providers
+- [x] M10 — Bonus: real AI with Gemini, the mock as fallback (D-024)
 - [ ] M11 — README, final plan, 3-minute walkthrough video
 
 **Optional, only if the CEO accepts it (not part of the MVP):**
@@ -196,6 +196,17 @@
     set a password and reached their dashboard; sent them a job, paused them (job gone, out of the picker), resumed;
     the landlord's menu shows pause and remove locked while linked.
 
+- M10 finished — real AI with Gemini (D-024):
+  - `GeminiProvider` behind the same `AnalysisProvider` contract. Model `gemini-3.5-flash-lite` (Google's current free
+    Flash-Lite; `gemini-2.5-flash` was retired on 1 December 2026). One request per picture gives the room, confidence
+    and up to 4 issues; the issues are reused when the picture stays in a room of that type.
+  - `FallbackProvider`: the mock answers when the free limit is reached (until it resets) or when Gemini fails for a
+    picture. The job records `gemini`, `mock` or `gemini+mock`, and the summary says which AI did the work.
+  - The demo seed always uses the mock, so the demo data and its sample quotes stay the same.
+  - The key lives in `backend/.env` (ignored by git) locally and in Render's Environment online; tests always use the
+    mock and a fake Gemini, so they never spend the quota.
+  - 8 more backend tests (155 total). Tried with a real key on a new Flat 4 inspection (4 photos and the walkthrough
+    video): all 10 pictures in the right rooms in 39 seconds, no findings drafted (the demo pictures show no damage).
+
 **Next steps**
-1. M10 — Real AI model (bonus).
-2. Reset the demo data, then record the walkthrough video (M11).
+1. Reset the demo data, then record the walkthrough video (M11).

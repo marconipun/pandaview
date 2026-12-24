@@ -138,7 +138,9 @@ def seed_demo_evidence(db: Session) -> int:
 
 
 def seed_demo_analysis(db: Session) -> int:
-    """Analyse demo evidence that has never been analysed, so the demo check-in has rooms and findings."""
+    """Analyse demo evidence that has never been analysed, so the demo check-in has rooms and findings.
+    Always with the mock, so the demo data (and its sample quotes) is the same with or without Gemini."""
+    from app.analysis.mock import MockProvider
     from app.analysis.worker import run_pending
     from app.models import AnalysisJob, JobStatus
 
@@ -150,7 +152,7 @@ def seed_demo_analysis(db: Session) -> int:
             db.add(AnalysisJob(inspection_id=insp.id, status=JobStatus.queued, provider="mock"))
             queued += 1
     db.commit()
-    return run_pending(db) if queued else 0
+    return run_pending(db, MockProvider()) if queued else 0
 
 
 def seed_demo_quotes(db: Session) -> int:

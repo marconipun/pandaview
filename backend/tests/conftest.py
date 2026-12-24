@@ -28,6 +28,9 @@ def media_dir(tmp_path, monkeypatch):
 
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
     monkeypatch.setenv("ANALYSIS_WORKER", "false")  # tests run jobs themselves (run_pending)
+    # Never call a real AI from tests, even with a key in backend/.env.
+    monkeypatch.setenv("ANALYSIS_PROVIDER", "mock")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     get_settings.cache_clear()
     get_storage.cache_clear()
     yield tmp_path / "media"

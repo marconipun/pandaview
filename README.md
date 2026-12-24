@@ -20,7 +20,7 @@ request trade quotes.
 | 2 | Create a property with rooms and photos; start an inspection (check-in, check-out, mid-term, general) | Done |
 | 3 | Upload walkthrough video and photos from a phone or computer | Done |
 | 4 | Sort pictures into rooms with a confidence score; correct or confirm several at once | Done |
-| 5 | Draft findings per room with severity, action and photo or video-moment evidence | Done (simulated AI) |
+| 5 | Draft findings per room with severity, action and photo or video-moment evidence | Done (Gemini, with an offline mock as fallback) |
 | 6 | Edit, add and delete findings; nothing is shared automatically | Done |
 | 7 | Report: print/PDF, private share link, sign, revoke | Done |
 | 8 | Trade quotes: request, submit, compare, contact, accept | Done |
@@ -57,7 +57,7 @@ docs/       Plan, decision log, progress log
 | Database | PostgreSQL on Supabase online, SQLite file locally | Relational data with real constraints and foreign keys; nothing to install for local work |
 | Files | Private Supabase bucket online, a local folder locally, behind one `Storage` interface | Media is never public: every picture or video is served through a short-lived signed link |
 | Sign-in | Own JWT sign-in, bcrypt password hashes | Every permission is checked in the API, in one place (`app/access.py`), not in the browser |
-| AI | `AnalysisProvider` interface; the default `mock` runs offline | A real vision model can replace it without touching the rest of the app; no paid API needed |
+| AI | `AnalysisProvider` interface: Google Gemini (`gemini-3.5-flash-lite`, free tier) with an offline `mock` as fallback | The model can change without touching the rest of the app; the demo keeps working when the free limit runs out |
 | Video | ffmpeg from the `imageio-ffmpeg` package | Frames with timestamps become evidence; nothing extra to install |
 | Jobs | `analysis_jobs` table and a background worker in the API | Visible queued → processing → ready/failed states, with Retry; can move to its own worker later |
 | Hosting | Vercel (website), Render (API), Supabase (data and files) | All free plans; push to `main` deploys both (D-020) |
@@ -157,7 +157,7 @@ All demo accounts use the password `demo1234`. The login page has one-click butt
 | Tradesperson (plumbing) | plumber@pandaview.demo |
 | Tradesperson (electrical) | electrician@pandaview.demo |
 
-## AI / mock approach
+## AI approach (Gemini, with a mock fallback)
 Pressing **Analyse evidence** on an inspection queues an analysis job; the page shows queued → processing (with steps
 and progress) → ready, or failed with a reason and a Retry button. The job:
 1. takes a frame from each walkthrough video every 2.5 s (drops near-identical frames, keeps each frame's timestamp);
@@ -165,14 +165,24 @@ and progress) → ready, or failed with a reason and a Retry button. The job:
 3. drafts findings (room, item, condition, severity, recommended action, evidence photo or video moment).
 
 Findings are drafts: the manager edits, adds or deletes them, and the landlord sees no AI results until the manager
-completes the inspection. A room the manager chose is never changed by the AI (D-017). The AI sits behind `AnalysisProvider` (`backend/app/analysis/types.py`), with two methods. The
-default `mock` provider compares evidence with the property's own room photos and picks findings from a catalogue of
-typical issues, so it runs offline and gives the same answer every time; a real vision model replaces it by
-implementing the same two methods (`ANALYSIS_PROVIDER` setting). Answers are cached by image and model version, so
-re-running costs nothing (D-007, D-016).
+completes the inspection. A room the manager chose is never changed by the AI (D-017). The AI sits behind
+`AnalysisProvider` (`backend/app/analysis/types.py`), with two methods: `allocate` (room and confidence) and
+`find_issues` (findings). Two providers implement it:
+- **Gemini** (`analysis/gemini.py`, `ANALYSIS_PROVIDER=gemini`): each picture is sent once, with one reference photo
+  per room, and Gemini answers the room, its confidence and up to 4 visible issues as JSON checked against a schema.
+  It is told to report only what it can see and to return nothing when nothing is wrong. Requests are spaced out to
+  stay under the free per-minute limit; called over HTTPS with `httpx`, no SDK.
+- **Mock** (`analysis/mock.py`, the default and the fallback): compares pictures with the property's own room photos
+  and picks findings from a catalogue of typical issues, offline and repeatable. The demo data is always made with it.
+
+When Gemini's free limit is reached, the mock answers until the limit resets; any other Gemini error (timeout, server
+error, unreadable answer) uses the mock for that one picture, so an analysis never fails because of the model. The
+summary says which AI did the work, e.g. "Analysed by Gemini" (D-024). Answers are cached by picture, provider and
+model version, so re-running costs nothing (D-007, D-016). Without a `GEMINI_API_KEY` the mock is used.
 
 ## Limitations and next steps
-- The AI is simulated: rooms are matched by picture similarity and findings come from a catalogue, not from the picture.
+- Gemini's free tier has daily limits, after which the mock takes over until the limit resets, and Google may use what
+  is sent on the free tier to improve its products: fine for demo pictures, but real tenants' homes need the paid tier.
 - People: sign-in links are not emailed (the manager copies or shares them), and there is no password reset yet.
 - Quotes: no payments, no emails or texts (the app shows phone and email to tap), and no quote documents (D-022).
 - No self-registration: managers are the demo accounts; landlords and tradespeople join through a manager.
@@ -184,8 +194,8 @@ re-running costs nothing (D-007, D-016).
 - The marketing page shows sample results and has no real customers, reviews or prices.
 
 ## What I would build next
-1. **A real vision model** behind `AnalysisProvider` (for example Gemini Flash, with a second provider as fallback), with
-   per-room summaries of approved findings sent instead of old photos to keep cost down (D-007).
+1. **Comparing with the last inspection:** send Gemini a short summary of each room's approved findings from the
+   previous visit, so it can say what is new or worse (D-007), and let managers mark wrong AI findings to improve prompts.
 2. **Email or text notifications** for new quote requests, quotes, accepted quotes, shared reports and sign-in links,
    plus password reset.
 3. **A browser test of the full journey** in CI, next to the server tests (CI itself is built).
