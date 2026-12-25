@@ -25,7 +25,7 @@ from app.schemas.property import (
 
 router = APIRouter(tags=["properties"])
 
-reader = require_roles(Role.manager, Role.landlord)
+reader = require_roles(Role.manager, Role.landlord, Role.cto)
 manager = require_roles(Role.manager)
 
 STARTER_ROOMS = [

@@ -127,8 +127,8 @@ def add_person(body: PersonIn, me: User = Depends(manager), db: Session = Depend
     person = db.scalar(select(User).where(User.email == email))
     invite: InviteLink | None = None
     if person is not None:
-        if person.role == Role.manager:
-            raise _conflict("This email belongs to a property manager, who can't be added as a person")
+        if person.role in (Role.manager, Role.cto):
+            raise _conflict("This email belongs to a manager or admin, who can't be added as a person")
         if person.role != role:
             other = "landlord" if person.role == Role.landlord else "tradesperson"
             raise _conflict(f"This email already has a PandaView {other} account")

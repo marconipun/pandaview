@@ -9,6 +9,7 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { InspectionPage } from '@/pages/InspectionPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { AccountsPage } from '@/pages/AccountsPage'
 import { PeoplePage } from '@/pages/PeoplePage'
 import { PropertiesPage } from '@/pages/PropertiesPage'
 import { PropertyPage } from '@/pages/PropertyPage'
@@ -46,7 +47,7 @@ export default function App() {
             <Route
               path="/properties"
               element={
-                <RequireAuth roles={['manager', 'landlord']}>
+                <RequireAuth roles={['manager', 'landlord', 'cto']}>
                   <PropertiesPage />
                 </RequireAuth>
               }
@@ -54,7 +55,7 @@ export default function App() {
             <Route
               path="/properties/:id"
               element={
-                <RequireAuth roles={['manager', 'landlord']}>
+                <RequireAuth roles={['manager', 'landlord', 'cto']}>
                   <PropertyPage />
                 </RequireAuth>
               }
@@ -62,7 +63,7 @@ export default function App() {
             <Route
               path="/inspections/:id"
               element={
-                <RequireAuth roles={['manager', 'landlord']}>
+                <RequireAuth roles={['manager', 'landlord', 'cto']}>
                   <InspectionPage />
                 </RequireAuth>
               }
@@ -70,7 +71,7 @@ export default function App() {
             <Route
               path="/reports/:id"
               element={
-                <RequireAuth roles={['manager', 'landlord']}>
+                <RequireAuth roles={['manager', 'landlord', 'cto']}>
                   <ReportPage />
                 </RequireAuth>
               }
@@ -96,6 +97,14 @@ export default function App() {
               element={
                 <RequireAuth roles={['manager']}>
                   <PeoplePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/accounts"
+              element={
+                <RequireAuth roles={['cto']}>
+                  <AccountsPage />
                 </RequireAuth>
               }
             />

@@ -14,6 +14,7 @@ import {
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { CompanyDashboard } from '@/components/dashboard/CompanyDashboard'
 import { StatTile } from '@/components/dashboard/StatTile'
 import { AppShell } from '@/components/layout/AppShell'
 import { PropertyCard } from '@/components/properties/PropertyCard'
@@ -45,6 +46,7 @@ const STATS: Record<Role, Stat[]> = {
     { field: 'reports_to_sign', label: 'Reports to sign', icon: FileSignature },
     { field: 'quotes_waiting', label: 'Quotes to review', icon: Hammer },
   ],
+  cto: [], // the CTO has the company dashboard instead
   trade: [
     { field: 'quote_requests', label: 'New requests', icon: Inbox, hint: 'Waiting for your quote' },
     { field: 'quotes_sent', label: 'Quotes sent', icon: Send },
@@ -96,12 +98,14 @@ function greeting() {
 
 export function DashboardPage() {
   const { user } = useAuth()
-  const { data: counts } = useDashboardStats()
+  const isCto = user?.role === 'cto'
+  const { data: counts } = useDashboardStats(!isCto)
   const seesProperties = user?.role === 'manager' || user?.role === 'landlord'
   const { data: properties = [] } = useProperties(seesProperties)
   const { data: reports = [] } = useReports(seesProperties)
-  const { data: quotes = [] } = useQuoteRequests()
+  const { data: quotes = [] } = useQuoteRequests(!isCto)
   if (!user) return null
+  if (isCto) return <CompanyDashboard name={user.name} />
 
   const stats = STATS[user.role]
 

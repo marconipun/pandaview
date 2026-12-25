@@ -34,8 +34,8 @@ export function AnalysisPanel({ insp, canRun }: AnalysisPanelProps) {
 
   if (!job && !hasEvidence) return null
 
-  // Landlords never see AI drafts: the manager checks them first (D-017). Say so instead of "Ready to analyse".
-  if (user?.role !== 'manager') {
+  // CTOs see the result read-only (no Analyse button: canRun is false). Landlords never see AI drafts: the manager checks them first (D-017). Say so instead of "Ready to analyse".
+  if (user?.role === 'landlord') {
     if (insp.status === 'completed') return null
     return (
       <div className="flex items-start gap-3 rounded-2xl border bg-brand-soft/40 p-4">

@@ -47,4 +47,4 @@ so analysis never stops; the summary says which AI was used. Answers are validat
 ## Left out
 Comparing with the previous inspection, emails and texts (sign-in links for new people are copied or shared),
 payments, quote documents, password reset, reopening a completed inspection, legally binding e-signatures, and a native app. A
-marketing page was added for the startup, beyond the brief.
+marketing page and a CTO admin role (company insights, accounts) were added for the startup, beyond the brief.

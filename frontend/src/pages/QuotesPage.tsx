@@ -19,6 +19,11 @@ const TEXT = {
     description: 'Quotes for repairs at your properties. You can accept one.',
     empty: 'No quotes for your properties yet.',
   },
+  cto: {
+    title: 'Trade quotes',
+    description: 'Every quote request in the company. Read-only: managers and landlords decide.',
+    empty: 'No quote requests in the company yet.',
+  },
   trade: {
     title: 'Jobs to quote',
     description: 'Repairs you have been asked to quote for.',

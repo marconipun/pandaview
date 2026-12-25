@@ -1,4 +1,4 @@
-import { Briefcase, ChevronRight, KeyRound, Wrench, type LucideIcon } from 'lucide-react'
+import { Briefcase, ChevronRight, KeyRound, ShieldCheck, Wrench, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -10,6 +10,7 @@ const ROLE_ICONS: Record<Role, LucideIcon> = {
   manager: Briefcase,
   landlord: KeyRound,
   trade: Wrench,
+  cto: ShieldCheck,
 }
 
 interface DemoAccountButtonsProps {

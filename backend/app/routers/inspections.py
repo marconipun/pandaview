@@ -24,7 +24,7 @@ from app.schemas.property import (
 
 router = APIRouter(tags=["inspections"])
 
-reader = require_roles(Role.manager, Role.landlord)
+reader = require_roles(Role.manager, Role.landlord, Role.cto)
 manager = require_roles(Role.manager)
 
 S = InspectionStatus
@@ -70,7 +70,7 @@ def _detail(insp: Inspection, db: Session, user: User) -> InspectionDetail:
     guesses, video frames, job summary) until the manager has reviewed and completed it."""
     settings = get_settings()
     media = ready_media(insp)
-    if user.role != Role.manager and insp.status != S.completed:
+    if user.role == Role.landlord and insp.status != S.completed:
         return InspectionDetail(
             **_base(insp, settings),
             media=[_without_ai_room(media_out(m)) for m in media if m.kind != MediaKind.frame],

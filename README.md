@@ -28,6 +28,8 @@ request trade quotes.
 
 Also built, beyond the brief (which lists a marketing site as out of scope): a marketing page for the startup with a
 clickable sample inspection, and the PandaView logo and colours across the app.
+Also beyond the brief (which lists complex team permissions as out of scope): a **CTO** role for the company admin,
+with a company dashboard and an Accounts page (D-025).
 
 ## How each role uses it
 - **Property manager:** adds a property and its rooms, starts an inspection, uploads video or photos, runs the analysis,
@@ -41,6 +43,12 @@ clickable sample inspection, and the PandaView logo and colours across the app.
   accept one (whoever accepts first decides, D-013).
 - **Tradesperson:** sees only the jobs sent to them, with the evidence photo. Sends, changes or withdraws a quote and
   messages the manager; never sees other prices. Gets the full address once their quote is accepted.
+- **CTO (company admin, the highest role):** a company dashboard with insights across all managers (properties,
+  inspections by stage, findings by severity, repairs, common issues, quotes and accepted work, people, which AI did
+  the work, and a table per manager). Opens every property, inspection, report and quote read-only, including AI
+  drafts. On **Accounts** sees everyone, suspends or reactivates any manager, landlord or tradesperson for the whole
+  company, and adds managers with a one-time sign-in link. CTO accounts can't be suspended. The public demo CTO sees
+  the demo company only and can't change accounts, and demo accounts can never be suspended (D-025).
 
 ## Repository layout
 ```
@@ -112,7 +120,7 @@ Tables (SQLAlchemy models in `backend/app/models/`, migrations in `backend/alemb
 
 | Table | What it holds | Key columns |
 |---|---|---|
-| `users` | Everyone who signs in | email, password_hash, name, role (manager, landlord, trade), phone, trade_type, created_by, activated_at (empty until the password is set) |
+| `users` | Everyone who signs in | email, password_hash, name, role (manager, landlord, trade, cto), phone, trade_type, created_by, activated_at (empty until the password is set), suspended_at |
 | `properties` | A managed property | manager_id → users, landlord_id → users (optional), name, address |
 | `rooms` | Rooms of a property | property_id, name, kind (kitchen, bedroom…), sort_order |
 | `photos` | Reference photos of the property and its rooms | property_id, room_id, storage_key, thumb_key, is_cover |
@@ -156,6 +164,7 @@ All demo accounts use the password `demo1234`. The login page has one-click butt
 | Landlord | landlord@pandaview.demo |
 | Tradesperson (plumbing) | plumber@pandaview.demo |
 | Tradesperson (electrical) | electrician@pandaview.demo |
+| CTO (company admin) | cto@pandaview.demo |
 
 ## AI approach (Gemini, with a mock fallback)
 Pressing **Analyse evidence** on an inspection queues an analysis job; the page shows queued → processing (with steps

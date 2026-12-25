@@ -21,6 +21,7 @@ DEMO_USERS = [
         "phone": "07700 900004",
         "trade_type": "electrical",
     },
+    {"email": "cto@pandaview.demo", "name": "Cleo CTO", "role": Role.cto, "phone": "07700 900005"},
 ]
 
 

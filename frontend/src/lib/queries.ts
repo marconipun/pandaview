@@ -6,7 +6,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, del, patch, post, put } from '@/lib/api'
 import type {
+  Account,
+  Accounts,
   AnalysisJob,
+  CompanyInsights,
+  ManagerCreated,
   DashboardStats,
   Finding,
   FindingInput,
@@ -53,11 +57,14 @@ export const keys = {
   quoteRequests: ['quote-requests'] as const,
   quoteRequest: (id: number) => ['quote-requests', id] as const,
   people: ['people'] as const,
+  insights: ['admin', 'insights'] as const,
+  accounts: ['admin', 'accounts'] as const,
   invite: (token: string) => ['invite', token] as const,
 }
 
 // ---------- Reads ----------
-export const useDashboardStats = () => useQuery({ queryKey: keys.stats, queryFn: () => api<DashboardStats>('/dashboard/stats') })
+export const useDashboardStats = (enabled = true) =>
+  useQuery({ queryKey: keys.stats, queryFn: () => api<DashboardStats>('/dashboard/stats'), enabled })
 
 export const useProperties = (enabled = true) =>
   useQuery({ queryKey: keys.properties, queryFn: () => api<PropertyListItem[]>('/properties'), enabled })
@@ -434,3 +441,27 @@ export function useRemovePerson() {
 
 export const useInvite = (token: string) =>
   useQuery({ queryKey: keys.invite(token), queryFn: () => api<InviteInfo>(`/public/invites/${token}`) })
+
+// ---------- CTO (D-025) ----------
+export const useInsights = () =>
+  useQuery({ queryKey: keys.insights, queryFn: () => api<CompanyInsights>('/admin/insights') })
+
+export const useAccounts = () => useQuery({ queryKey: keys.accounts, queryFn: () => api<Accounts>('/admin/accounts') })
+
+export function useSuspendAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, suspend }: { id: number; suspend: boolean }) =>
+      post<Account>(`/admin/accounts/${id}/${suspend ? 'suspend' : 'reactivate'}`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
+}
+
+export function useAddManager() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; email: string; phone?: string | null }) =>
+      post<ManagerCreated>('/admin/managers', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
+}

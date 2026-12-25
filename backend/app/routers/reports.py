@@ -53,7 +53,7 @@ from app.schemas.report import (
 from app.storage import get_storage
 
 router = APIRouter(tags=["reports"])
-reader = require_roles(Role.manager, Role.landlord)
+reader = require_roles(Role.manager, Role.landlord, Role.cto)
 manager = require_roles(Role.manager)
 landlord = require_roles(Role.landlord)
 

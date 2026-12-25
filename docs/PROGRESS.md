@@ -208,5 +208,17 @@
   - 8 more backend tests (155 total). Tried with a real key on a new Flat 4 inspection (4 photos and the walkthrough
     video): all 10 pictures in the right rooms in 39 seconds, no findings drafted (the demo pictures show no damage).
 
+- CTO role (beyond the brief, D-025):
+  - New `cto` role and demo login (Cleo CTO, cto@pandaview.demo). Company dashboard: tiles, inspections per month,
+    stage, severity, repairs, common issues, quotes, people, AI usage, and a table per manager.
+  - Read-only access to every property, inspection (with AI drafts), report and quote; all changes stay manager-only.
+  - Accounts page: everyone in the company; suspend or reactivate (signs them out at once), add managers with a
+    one-time sign-in link. CTOs and demo accounts can't be suspended; the public demo CTO sees the demo company only
+    and its account buttons are disabled.
+  - Migration 0009 (role and `suspended_at`). 6 more backend tests (162 total). Checked in the browser as the demo
+    CTO and a local test CTO: dashboard, read-only inspection, suspend and reactivate, add a manager, phone size.
+- Walkthrough script updated for Gemini and the People page; the owner's test pictures saved outside the repo for
+  the video.
+
 **Next steps**
-1. Reset the demo data, then record the walkthrough video (M11).
+1. Reset the live demo data right before recording, then record the walkthrough video (M11).

@@ -277,3 +277,23 @@ account yet (the People page, M6b).
 there); one request per question (twice the requests against the free limit); the Google SDK (a large dependency for
 one HTTP call).
 **Not included:** comparing with the previous inspection, paid tier settings, and learning from manager corrections.
+
+## D-025 — CTO: a company admin above managers, read-only on the work
+**Date:** 2026-12-25
+**Decision:**
+- A fourth role, `cto`, the highest priority. It changes D-015 ("no platform admin") at the owner's request; the brief
+  lists complex team permissions as out of scope, so this is an extra for the startup, kept deliberately simple.
+- Insights: `/admin/insights` counts across every manager (properties, inspections by stage, reports signed, findings
+  by severity and repair status, top issues, quotes, accepted value, days to accept, people, AI provider per analysis,
+  six months of activity, a row per manager). Computed on request; no extra tables.
+- Oversight without doing managers' work: the CTO reads every property, inspection (with AI drafts), report and
+  quote, but every change still goes through the manager-only routes, so the CTO can't edit, accept or sign.
+- Accounts: the CTO lists everyone, suspends or reactivates managers, landlords and tradespeople (`suspended_at`:
+  signed out at once, can't sign in, history kept), and adds managers with the same one-time link as D-023. CTO
+  accounts can't be suspended.
+- Public demo safety: anyone can tap the demo CTO login, so the demo CTO sees only the demo company (managers with a
+  `@pandaview.demo` email and their people) and can't change accounts; demo accounts can never be suspended.
+- Migration 0009 adds the role (Postgres enum value; SQLite stores text) and `users.suspended_at`.
+**Alternatives:** a CTO with full write access (would bypass the manager's review and the landlord's decisions);
+per-permission team roles (out of scope); deleting accounts (suspending is reversible and keeps the history).
+**Not included:** several companies, audit logs of admin actions, removing CTOs, exporting insights.

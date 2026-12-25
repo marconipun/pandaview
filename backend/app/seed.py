@@ -50,7 +50,8 @@ def seed_demo_users(db: Session) -> int:
     manager = db.scalar(select(User).where(User.email == "manager@pandaview.demo"))
     for data in DEMO_USERS:
         person = db.scalar(select(User).where(User.email == data["email"]))
-        if person.role != Role.manager and manager is not None and link_of(db, manager.id, person.id) is None:
+        working = person.role in (Role.landlord, Role.trade)
+        if working and manager is not None and link_of(db, manager.id, person.id) is None:
             db.add(ManagerPerson(manager_id=manager.id, person_id=person.id))
     db.commit()
     return created

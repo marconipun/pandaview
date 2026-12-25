@@ -66,4 +66,4 @@ def test_role_check_blocks_other_roles(client: TestClient, email: str):
 
 def test_demo_accounts_listed(client: TestClient):
     roles = {a["role"] for a in client.get("/auth/demo-accounts").json()}
-    assert roles == {"manager", "landlord", "trade"}
+    assert roles == {"manager", "landlord", "trade", "cto"}

@@ -1,4 +1,4 @@
-export type Role = 'manager' | 'landlord' | 'trade'
+export type Role = 'manager' | 'landlord' | 'trade' | 'cto'
 
 export interface User {
   id: number
@@ -25,6 +25,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   manager: 'Property manager',
   landlord: 'Landlord',
   trade: 'Tradesperson',
+  cto: 'CTO',
 }
 
 // ---------- Properties, rooms, inspections ----------
@@ -517,4 +518,65 @@ export const PERSON_STATUS_LABELS: Record<PersonStatus, string> = {
   invited: 'Invited',
   active: 'Active',
   paused: 'Paused',
+}
+
+// ---------- CTO (D-025) ----------
+export interface CountRow {
+  label: string
+  count: number
+}
+
+export interface CompanyInsights {
+  /** The public demo CTO: demo company only, account changes disabled. */
+  demo: boolean
+  properties: number
+  inspections_by_status: CountRow[]
+  reports: number
+  reports_signed: number
+  findings_by_severity: CountRow[]
+  findings_by_status: CountRow[]
+  top_issues: CountRow[]
+  quote_requests_open: number
+  quote_requests_accepted: number
+  average_quote_pence: number | null
+  accepted_value_pence: number
+  average_days_to_accept: number | null
+  people: { role: 'manager' | 'landlord' | 'trade'; active: number; invited: number; suspended: number }[]
+  ai_jobs: CountRow[]
+  pictures_analysed: number
+  ai_jobs_failed: number
+  months: { month: string; inspections: number; findings: number }[]
+  managers: {
+    id: number
+    name: string
+    properties: number
+    inspections_this_month: number
+    findings_to_review: number
+    quotes_waiting: number
+  }[]
+}
+
+export type AccountStatus = 'active' | 'invited' | 'suspended'
+
+export interface Account {
+  id: number
+  name: string
+  email: string
+  role: Role
+  status: AccountStatus
+  works_with: string[]
+  created_at: string
+  is_demo: boolean
+  can_suspend: boolean
+}
+
+export interface Accounts {
+  can_manage: boolean
+  accounts: Account[]
+}
+
+export interface ManagerCreated {
+  account: Account
+  invite_token: string
+  invite_expires_at: string
 }

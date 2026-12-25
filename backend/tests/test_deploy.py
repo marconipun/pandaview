@@ -127,4 +127,4 @@ def test_demo_accounts_route_follows_the_switch(client, monkeypatch):
     assert client.get("/auth/demo-accounts").json() == []
     monkeypatch.setenv("SHOW_DEMO_ACCOUNTS", "true")
     get_settings.cache_clear()
-    assert len(client.get("/auth/demo-accounts").json()) == 4
+    assert len(client.get("/auth/demo-accounts").json()) == 5

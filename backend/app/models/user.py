@@ -11,6 +11,10 @@ class Role(str, enum.Enum):
     manager = "manager"
     landlord = "landlord"
     trade = "trade"
+    cto = "cto"  # company admin: sees everything read-only, insights, accounts (D-025)
+
+
+DEMO_DOMAIN = "@pandaview.demo"
 
 
 class User(Base):
@@ -28,3 +32,10 @@ class User(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
     # When the person set their own password; None = invited, can't sign in yet.
     activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Set by a CTO: the account can't sign in until reactivated (D-025).
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    @property
+    def is_demo(self) -> bool:
+        """The public demo accounts (one-tap logins on the live site)."""
+        return self.email.endswith(DEMO_DOMAIN)
