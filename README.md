@@ -7,6 +7,7 @@ allocated to rooms and findings drafted, review everything, then share a signabl
 request trade quotes.
 
 **Live demo:** https://pandaview.vercel.app · demo logins below (one tap on the login page) ·
+**Demo videos:** [Quick demo](https://youtu.be/TEOw7FD3J0w) · [Full demo (suggested watching)](https://youtu.be/d2pZoxB2RoA) ·
 **One-page plan:** [docs/PLAN-ONE-PAGE.md](docs/PLAN-ONE-PAGE.md) · **Walkthrough script:**
 [docs/WALKTHROUGH-SCRIPT.md](docs/WALKTHROUGH-SCRIPT.md)
 

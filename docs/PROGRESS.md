@@ -13,7 +13,7 @@
 - [x] M8 — Trade quotes: request, submit (≥2 trades), compare, contact, accept
 - [x] M9 — Mobile polish, tests, CI, deployment (deployment brought forward, D-020)
 - [x] M10 — Bonus: real AI with Gemini, the mock as fallback (D-024)
-- [ ] M11 — README, final plan, 3-minute walkthrough video
+- [x] M11 — README, final plan, walkthrough videos
 
 **Optional, only if the CEO accepts it (not part of the MVP):**
 - [ ] M12 — Tenant portal and connected repair journey, using the AI memory layer (see PLAN, "Optional upgrade")
@@ -220,5 +220,13 @@
 - Walkthrough script updated for Gemini and the People page; the owner's test pictures saved outside the repo for
   the video.
 
+### 26 December 2026: M11 done
+- Live demo reset to the original demo data before recording (both demo properties deleted, then re-created by the
+  seed on a Render redeploy).
+- Videos recorded by the owner: quick demo https://youtu.be/TEOw7FD3J0w (3:32) and full demo
+  https://youtu.be/d2pZoxB2RoA (8:23, suggested watching), linked from the README and the one-page plan.
+- One-page plan: demo logins, checks, People and CTO, mobile, newer tables, permissions and security. Landing page
+  FAQ says the demo uses real AI and asks for test photos only.
+
 **Next steps**
-1. Reset the live demo data right before recording, then record the walkthrough video (M11).
+1. Send everything together: one-page plan, demo link and logins, repository, README and the videos.

@@ -2,7 +2,8 @@
 
 **Live demo:** https://pandaview.vercel.app · demo logins (one tap on the login page, password `demo1234`):
 manager@pandaview.demo, landlord@pandaview.demo, plumber@pandaview.demo (tradesperson), cto@pandaview.demo ·
-**Code:** https://github.com/marconipun/pandaview · details in the README and `docs/DECISIONS.md`.
+**Code:** https://github.com/marconipun/pandaview · **Demo videos:** quick demo https://youtu.be/TEOw7FD3J0w ·
+full demo (suggested watching) https://youtu.be/d2pZoxB2RoA · details in the README and `docs/DECISIONS.md`.
 
 ## Stack and why
 - **Website:** React + TypeScript (Vite), Tailwind and shadcn/ui components. Typed, quick to build, mobile-first.
