@@ -69,7 +69,7 @@ docs/       Plan, decision log, progress log
 | Video | ffmpeg from the `imageio-ffmpeg` package | Frames with timestamps become evidence; nothing extra to install |
 | Jobs | `analysis_jobs` table and a background worker in the API | Visible queued → processing → ready/failed states, with Retry; can move to its own worker later |
 | Hosting | Vercel (website), Render (API), Supabase (data and files) | All free plans; push to `main` deploys both (D-020) |
-| Tests and CI | pytest (138 tests), GitHub Actions | The important logic (permissions, uploads, analysis, findings, reports, share links, quotes), checked on every push together with the migrations and the website build |
+| Tests and CI | pytest (162 tests), GitHub Actions | The important logic (permissions, uploads, analysis, findings, reports, share links, quotes), checked on every push together with the migrations and the website build |
 
 ## Running locally
 Needs Python 3.12 and Node 20+. Local development uses a SQLite file, so no database setup is needed.
@@ -196,7 +196,7 @@ model version, so re-running costs nothing (D-007, D-016). Without a `GEMINI_API
   is sent on the free tier to improve its products: fine for demo pictures, but real tenants' homes need the paid tier.
 - People: sign-in links are not emailed (the manager copies or shares them), and there is no password reset yet.
 - Quotes: no payments, no emails or texts (the app shows phone and email to tap), and no quote documents (D-022).
-- No self-registration: managers are the demo accounts; landlords and tradespeople join through a manager.
+- No self-registration: managers are added by a CTO, and landlords and tradespeople join through a manager.
 - A completed inspection can't be reopened, and a deleted finding can't be restored.
 - Report links are not emailed: the manager copies the link or shares it from their phone. Signing records that someone
   read the report; it is not a legally binding e-signature (D-021).
@@ -233,7 +233,7 @@ connected on one platform:
 |---|---|---|
 | Tenant | Not included | Own portal; uploads photos and video |
 | Landlord | Views results after the manager's review | Sees tenant uploads and confirms repairs with the manager |
-| Property manager | Manages their own properties and people | Manages the whole platform as its admin |
+| Property manager | Manages their own properties and people | Also works with tenants' reports; the CTO stays the company admin |
 | Tradesperson | Quotes on requests sent to them (M8) | Connected to both the manager and the landlord |
 
 **AI cost:** more uploads would mean more AI usage. The memory layer keeps it down: identical pictures are never analysed
@@ -242,6 +242,6 @@ twice (built), and a short approved summary per room replaces old photos (planne
 **To decide before building it:**
 - The landlord would see AI suggestions before a manager has checked them. The MVP deliberately prevents this (D-017), so
   they would need a clear "not checked yet" label.
-- With several management companies on the platform, one admin for everything would see all their data. The MVP keeps each
-  manager to their own properties (D-015).
+- With several management companies on the platform, each company needs its own CTO who sees only that company. Today
+  each manager sees only their own properties, and the CTO sees the whole company read-only (D-015, D-025).
 - Tenant accounts or private upload links, and rules for storing photos of people's homes (privacy and consent).

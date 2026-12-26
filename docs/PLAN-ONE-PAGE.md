@@ -1,6 +1,7 @@
 # PandaView MVP: one-page plan
 
-**Live demo:** https://pandaview.vercel.app (demo logins on the login page, password `demo1234`) ·
+**Live demo:** https://pandaview.vercel.app · demo logins (one tap on the login page, password `demo1234`):
+manager@pandaview.demo, landlord@pandaview.demo, plumber@pandaview.demo (tradesperson), cto@pandaview.demo ·
 **Code:** https://github.com/marconipun/pandaview · details in the README and `docs/DECISIONS.md`.
 
 ## Stack and why
@@ -9,6 +10,7 @@
   every request. All permissions are checked in the API, in one place.
 - **Data:** PostgreSQL and a private file bucket on Supabase. Files are served only through short-lived signed links.
 - **Hosting:** Vercel, Render and Supabase, all on free plans. A push to `main` deploys.
+- **Checks:** 162 automated tests; CI on every push also runs the migrations on a real Postgres and the website build.
 
 ## User journey
 1. Sign in as manager, landlord or tradesperson; each sees only their own data.
@@ -22,13 +24,21 @@
    acknowledgement with a name and an optional drawn signature.
 8. **Quotes:** a finding goes to chosen tradespeople. They quote privately, and the manager compares, calls or messages
    them. The manager or the landlord accepts one (first wins), the finding moves to "quote accepted", then "resolved".
+9. **People and oversight:** managers add their own landlords and tradespeople with a one-time sign-in link; a CTO sees
+   the whole company read-only on a dashboard and can suspend accounts or add managers.
+
+Mobile-first: every page is built and checked at phone size, so a manager can upload and review on site.
 
 ## Data model
 `users` (role) · `properties` (manager, landlord) → `rooms`, `photos` (reference photos) · `inspections` → `media`
 (photo, video or frame; room, room_source ai/human, confidence, timestamp) · `analysis_jobs` (status, step, error) ·
 `analysis_cache` · `findings` (room, severity, source ai/manual, status, evidence + timestamp) · `reports` (snapshot) →
 `share_links` (token hash, expiry, revoked) and `signatures` · `quote_requests` (one per finding) → `quote_invites`,
-`quotes` (pence, days, status), `quote_messages`.
+`quotes` (pence, days, status), `quote_messages` · `manager_people` (a manager's own people) · `invites` (one-time
+sign-in links, hash only) · `users.suspended_at`.
+
+**Permissions and security:** every check is in the API; anything not yours answers "not found"; links and tokens are
+stored only as hashes; landlords see no AI results until the manager completes the inspection.
 
 ## Processing video and photos, and allocating rooms
 Uploads are checked (type, size, video length up to 5 minutes). Photos are re-encoded, which strips GPS data and
