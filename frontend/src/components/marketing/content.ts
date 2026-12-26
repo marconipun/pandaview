@@ -61,6 +61,10 @@ export const QUESTIONS = [
   },
   {
     q: 'Is PandaView ready to use?',
-    a: 'It is an early version. You can try it with sample properties; the AI results in the demo are simulated. Reports, signing and trade quotes all work.',
+    a: 'It is an early version you can try with sample properties. The demo uses real AI to sort pictures and draft issues. If its daily limit runs out, it shows sample results instead.',
+  },
+  {
+    q: 'Can I upload photos of a real home?',
+    a: 'Please don’t use the demo for real tenants’ homes. Demo pictures are processed by Google’s AI and may be used to improve it, so use test photos only.',
   },
 ]
